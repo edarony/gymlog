@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymLog">
+<meta name="theme-color" content="#0b0c12">
+<title>GymLog</title>
+<style>
+:root{color-scheme:dark;--a:#b3a5ff;--muted:#a6a6ba;--line:#30313f;--safe:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b0c12;color:#f6f6ff;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main,nav{max-width:760px;margin:auto;padding-inline:18px}
+main{padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(115px + var(--safe))}
+header,.row,nav,.brand,button,.chips,.grid,.stars{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{margin-bottom:20px}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.8px;gap:0}
+.brand b,.accent,nav .on{color:var(--a)}
+svg{width:23px;height:23px;flex:none}
+.brand svg{color:#18132f;background:var(--a);border-radius:11px;width:34px;height:34px;padding:5px;margin-right:10px}
+h1,h2,h3,p{margin:0}
+h1{font-size:33px;letter-spacing:-1.3px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.6px;margin:22px 0 12px}
+h3{font-size:17px;line-height:1.3;letter-spacing:-.25px}
+p,small,label,.meta{color:var(--muted);font-size:14px}
+p{margin:7px 0 14px}
+button,input,textarea,select{font:inherit;color:inherit;border:0;border-radius:14px;min-height:46px}
+button{background:#252633;font-size:15px;justify-content:center;padding:0 15px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.72;transform:scale(.98)}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offset:1px}
+.primary,.on:not(nav button){background:var(--a);color:#17132c}
+.full{width:100%;margin-top:13px;min-height:52px;font-size:16px}
+.round{width:46px;padding:0;flex:none;border-radius:50%}
+.soft{background:#30294a;color:#c5baff}
+.danger{color:#ff979d;background:#371f2b}
+.chips{gap:7px;flex-wrap:wrap;margin:11px 0}
+.chips button{flex:none;border-radius:25px;padding:0 14px;min-height:44px;font-size:14px}
+.strip{flex-wrap:nowrap;overflow:auto;scrollbar-width:none;margin:17px -18px 19px;padding:2px 18px}
+.strip::-webkit-scrollbar{display:none}
+.card{background:#191a24;border:1px solid #292a38;border-radius:22px;margin:12px 0;padding:17px}
+.card h2:first-child,.card label:first-child{margin-top:0}
+.empty{text-align:center;background:radial-gradient(ellipse at 50% 23%,#302856,transparent 58%),linear-gradient(155deg,#1c1c2c,#15151f);padding:16px 21px 22px}
+.empty h2{margin:0;font-size:23px}
+.empty p{max-width:310px;margin:8px auto 23px}
+.art{width:100%;height:clamp(154px,24vh,225px);display:block;margin-bottom:8px}
+.tag{color:var(--a);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.rating,.stars button{color:#ffcb73;letter-spacing:2px}
+.dim{color:#55566a}
+.pr{font-size:23px;font-weight:750;white-space:nowrap;letter-spacing:-.6px}
+hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+.grid{align-items:stretch}
+.grid>*{flex:1;min-width:0}
+label{display:block;margin-top:13px;font-weight:500}
+input,textarea,select{display:block;width:100%;margin-top:6px;padding:12px;background:#101119;border:1px solid #393949;font-size:16px;color:white}
+textarea{resize:vertical;min-height:84px}
+.stars{gap:2px}
+.stars button{font-size:29px;padding:0;width:46px;background:none}
+.stars button.dim{color:#696980}
+.note{white-space:pre-wrap;margin:8px 0 0}
+.warn,.success{background:#382e1b;color:#ffda8b;border-radius:15px;padding:14px;margin:12px 0;font-size:15px}
+.success{background:#c5f8ba;color:#162e24;font-weight:750;font-size:18px;text-align:center}
+footer{position:fixed;bottom:0;left:0;right:0;background:#15151ef7;border-top:1px solid var(--line);padding-bottom:var(--safe)}
+nav{gap:0;padding:6px}
+nav button{flex:1;flex-direction:column;gap:4px;padding:6px 0;background:none;color:var(--muted);font-size:12px}
+nav svg{width:25px;height:25px}
+dialog{max-height:88vh;background:#1b1b27;color:inherit;border:1px solid var(--line);width:min(100%,520px);border-radius:24px;padding:20px;max-height:88dvh}
+dialog::backdrop{background:#000a}
+body:has(dialog[open]){overflow:hidden}
+dialog h2{margin:0}
+#toast{pointer-events:none;position:fixed;bottom:calc(87px + var(--safe));left:50%;transform:translateX(-50%);background:#eeeaff;color:#171324;border-radius:16px;padding:12px 18px;width:max-content;max-width:90%;text-align:center;font-weight:600}
+#toast:empty{display:none}
+.stats{text-align:center;padding:18px 6px}
+.stats strong{display:block;font-size:21px;color:var(--a)}
+.stats small{font-size:12px}
+@media(min-width:650px){.list{display:grid;grid-template-columns:1fr 1fr;gap:12px}.list .card{margin:0;display:flex;flex-direction:column;justify-content:space-between}.empty{padding:30px max(24px,20%)}}
+@media(max-width:365px){h1{font-size:27px}.card{padding:13px}button{padding-inline:11px}.row{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Gym<b>Log</b></div><small id="today"></small></header>
+<div id="view"></div>
+</main>
+<footer><nav aria-label="Navigace"></nav></footer>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const modal=document.querySelector('#modal');
+const $=s=>modal.querySelector(s)||document.querySelector(s), view=$('#view');
+modal.onclose=()=>{if(!modal.open)modal.replaceChildren()};
+const groups=['prsa','záda','biceps','triceps','ramena','nohy','břicho'];
+const tabs=['Stroje','Zápis','Plánovač','Data'];
+const paths=[
+'M3 14l7 7M5 11l8 8M11 5l8 8M14 3l7 7M9 15l6-6M5 19l-2 2M19 5l2-2',
+'M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M8 2h8v5H8zM8 14h8m-4-4v8',
+'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
+'M4 20v-6m8 6V4m8 16V9',
+'M12 5v14M5 12h14',
+'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4',
+'M5 5l14 14M19 5L5 19',
+'M5 12l5 5L20 6',
+'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+'M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5'
+];
+const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>';
+$('.brand').insertAdjacentHTML('afterbegin',icon(0));
+function art(){
+return `<svg class="art" viewBox="0 0 300 190" aria-hidden="true">
+<defs>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#9586e2"/><stop offset=".23" stop-color="#fff"/><stop offset=".5" stop-color="#b3a0fe"/><stop offset=".78" stop-color="#6650bf"/><stop offset="1" stop-color="#342a69"/></linearGradient>
+<linearGradient id="face" x2="1" y2="1"><stop stop-color="#bfaeff"/><stop offset=".52" stop-color="#7c62db"/><stop offset="1" stop-color="#413488"/></linearGradient>
+</defs>
+<g fill="none" stroke="#9584ee" opacity=".3" transform="rotate(-16 150 95)">
+<ellipse cx="150" cy="95" rx="145" ry="64"/><ellipse cx="150" cy="95" rx="130" ry="53"/></g>
+<path fill="#d0c4ff" d="M66 21l3 10 10 3-10 3-3 10-3-10-10-3 10-3zm166 101 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+<g transform="translate(150 95) rotate(-23)">
+<rect x="80" y="-10" width="45" height="20" rx="5" fill="url(#metal)"/>
+${[88,61,-62,-89].map((x,i)=>{
+let r=i===0||i===3?37:51;
+return (i===2?'<rect x="-60" y="-10" width="123" height="20" rx="6" fill="url(#metal)"/>':'')+`<path fill="url(#metal)" d="M${x} -${r}h19a21 ${r} 0 0 1 0 ${2*r}h-19a21 ${r} 0 0 1 0 -${2*r}"/>
+<ellipse cx="${x}" rx="21" ry="${r}" fill="url(#face)" stroke="#d4caff"/>
+<ellipse cx="${x}" rx="14" ry="${r*.73}" fill="#372c78" stroke="#9583ff"/>`
+}).join('')}
+<rect x="-117" y="-10" width="32" height="20" rx="6" fill="url(#metal)"/>
+<ellipse cx="-115" rx="5" ry="10" fill="#624cbc" stroke="#d4caff"/>
+</g></svg>`
+}
+const touch=document.createElement('link'),canvas=document.createElement('canvas');
+canvas.width=canvas.height=180;
+const ctx=canvas.getContext('2d');
+if(ctx){
+ ctx.fillStyle='#b3a5ff';ctx.fillRect(0,0,180,180);ctx.scale(7.5,7.5);
+ ctx.strokeStyle='#17132c';ctx.lineWidth=2;ctx.lineCap='round';ctx.stroke(new Path2D(paths[0]));
+ touch.rel='apple-touch-icon';touch.href=canvas.toDataURL();document.head.append(touch);
+}
+const key='gymlog.v1', blank=()=>({machines:[],days:[]});
+let db=blank(),page=0,filter='',selected=0,mode=0,draft='',quick=[[],[],[]],timer,blocked=false;
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const fmt=n=>n.toLocaleString('cs-CZ',{maximumFractionDigits:2});
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const risky=m=>m.comfortRating===1||norm(m.notes).includes('bolest');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const stars=n=>'<span class="rating" aria-label="'+n+' z 5">'+'★'.repeat(n)+'<span class="dim">'+'★'.repeat(5-n)+'</span></span>';
+const dateText=d=>new Date(d).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'});
+function toast(msg){
+ clearTimeout(timer);$('#toast').textContent=msg;
+ timer=setTimeout(()=>$('#toast').textContent='',2900);
+}
+function validate(data){
+ const arr=Array.isArray, ids=new Set(), integer=n=>Number.isSafeInteger(n)&&n>0;
+ const weight=n=>Number.isFinite(n)&&n>=0&&n<=100000;
+ const rating=n=>integer(n)&&n<=5;
+ const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d(T.*)?$/.test(s)&&Number.isFinite(Date.parse(s));
+ const muscles=a=>arr(a)&&a.every(g=>groups.includes(g));
+ const check=b=>{if(!b)throw Error('Neplatná záloha')};
+ check(arr(data.machines));
+ data.days??=[];
+ check(arr(data.days)&&data.days.every(muscles));
+ for(const m of data.machines){
+  check(typeof m.id==='string'&&m.id&&!ids.has(m.id));ids.add(m.id);
+  m.secondaryMuscles??=[];
+  check(typeof m.name==='string'&&m.name.trim()&&groups.includes(m.muscleGroup)&&muscles(m.secondaryMuscles));
+  check(weight(m.maxWeightKg)&&(m.bestReps===0||integer(m.bestReps))&&rating(m.comfortRating)&&typeof m.notes==='string');
+  check((m.lastTrainedDate===null||date(m.lastTrainedDate))&&arr(m.history));
+  for(const h of m.history){
+   check(date(h.date)&&weight(h.weightKg)&&integer(h.sets)&&integer(h.reps)&&(h.rating==null||rating(h.rating)));
+  }
+ }
+ return data;
+}
+try{
+ const raw=localStorage.getItem(key);
+ if(raw!==null)db=validate(JSON.parse(raw));
+}catch{blocked=true;alert('Data nelze načíst. Původní úložiště zůstane chráněné do importu nebo smazání dat.')}
+function save(next,replace=false){
+ try{
+  if(blocked&&!replace)throw Error();
+  localStorage.setItem(key,JSON.stringify(next));db=next;blocked=false;return true;
+ }catch{alert('Změny se neuložily. Ověř dostupnost a volné místo v úložišti prohlížeče.');return false}
+}
+function update(i,m){
+ const machines=db.machines.slice();machines[i]=m;
+ return save({...db,machines});
+}
+function chips(values,action,all=false){
+ return '<div class="chips'+(all?' strip':'')+'">'+(all?['',...groups]:groups).map(g=>
+ `<button type="button" aria-pressed="${values.includes(g)}" class="${values.includes(g)?'on':''}" onclick="${action}('${g}')">${g?cap(g):'Vše'}</button>`).join('')+'</div>';
+}
+function go(i,index=selected){
+ page=i;selected=index;$('#toast').textContent='';window.scrollTo(0,0);
+ $('#today').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long'});
+ $('nav').innerHTML=tabs.map((t,j)=>`<button ${i===j?'class="on" aria-current="page"':''} onclick="go(${j})">${icon(j)}${t}</button>`).join('');
+ view.innerHTML='<div class="row"><h1>'+['Moje stroje','Zápis','Plánovač','Data'][i]+'</h1>'+
+ (i===1||i===0&&db.machines.length?`<button class="primary" onclick="edit()">＋ Přidat stroj</button>`:'')+'</div>';
+ [catalog,logForm,planner,dataPage][i]();
+}
+function pick(g){
+ const x=$('.strip').scrollLeft;filter=g;catalog();$('.strip').scrollLeft=x;
+}
+function catalog(){
+ if(!$('#catalog'))view.insertAdjacentHTML('beforeend','<section id="catalog"></section>');
+ const cards=db.machines.map((m,i)=>filter&&m.muscleGroup!==filter?'':`
+ <article class="card">
+ <div class="row"><div><div class="tag">${cap(m.muscleGroup)} ${risky(m)?'⚠':''}</div>
+ <h3>${esc(m.name)}</h3>${stars(m.comfortRating)}</div>
+ <button class="round" aria-label="Upravit stroj" onclick="edit(${i})">${icon(5)}</button></div>
+ <div><hr><div class="row"><div><small>Osobní rekord</small>
+ <div class="pr">${m.maxWeightKg?fmt(m.maxWeightKg)+' kg':'—'}</div></div>
+ <button class="soft" onclick="go(1,${i})">${icon(4)} Zápis</button></div></div></article>`).join('');
+ $('#catalog').innerHTML=chips([filter],'pick',true)+(cards?'<div class="list">'+cards+'</div>':
+ `<div class="card empty">${art()}<h2>${db.machines.length?'Tady zatím nic není':'Tvůj první stroj'}</h2>
+ <p>${db.machines.length?'Přidej stroj pro vybranou partii.':'Ulož si nastavení stroje, sleduj rekordy a sestav si vlastní trénink.'}</p>
+ <button class="primary full" onclick="edit()">${icon(4)} Přidat stroj</button>
+ ${db.machines.length?'':'<button class="full" onclick="demo()">Načíst ukázková data</button>'}</div>`);
+}
+function rate(n,optional=false){
+ const el=$('.ratingInput');el.dataset.value=n;
+ el.innerHTML=[1,2,3,4,5].map(k=>`<button type="button" class="${k>n?'dim':''}" aria-label="${k} z 5" aria-pressed="${n===k}" onclick="rate(${optional&&n===k?0:k},${optional})">★</button>`).join('');
+}
+const score=()=>+$('.ratingInput').dataset.value;
+function field(id,title,value,kg=false,min=1){
+ return `<label>${title}<input class="num-${id}" value="${value}" required ${kg?'inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" title="Zadej kg s nejvýše dvěma desetinnými místy"':'type="number" inputmode="numeric" min="'+min+'" max="100000"'}></label>`;
+}
+function kilos(){
+ const n=Number($('.num-kg').value.replace(',','.'));
+ if(!Number.isFinite(n)||n<0||n>100000){alert('Zadej váhu od 0 do 100 000 kg.');return null}
+ return n;
+}
+function machine(name,muscleGroup){
+ return {id:uid(),name,muscleGroup,secondaryMuscles:[],maxWeightKg:0,bestReps:0,comfortRating:3,notes:'',lastTrainedDate:null,history:[]};
+}
+function edit(i=db.machines.length){
+ const old=db.machines[i],m=old||machine('',filter||groups[0]);
+ modal.innerHTML=`<form id="editor">
+ <div class="row"><h2>${old?'Upravit stroj':'Přidat stroj'}</h2><button class="round" type="button" aria-label="Zavřít" onclick="modal.close()">${icon(6)}</button></div>
+ <label>Název<input id="name" required value="${esc(m.name)}" placeholder="Např. Chest Press"></label>
+ <label>Hlavní partie<select id="group">${groups.map(g=>`<option value="${g}" ${g===m.muscleGroup?'selected':''}>${cap(g)}</option>`).join('')}</select></label>
+ <details><summary style="padding:14px 0">Vedlejší partie</summary><div id="secondary"></div></details>
+ <div class="grid">${field('kg','PR (kg)',m.maxWeightKg,true)}${field('reps','Opakování při PR',m.bestReps,false,0)}</div>
+ <label>Pohodlí na stroji</label><div class="stars ratingInput"></div>
+ <label>Poznámky<textarea id="notes" placeholder="Sedák, úchop, pohodlí…">${esc(m.notes)}</textarea></label>
+ ${m.lastTrainedDate?'<p>Naposledy '+dateText(m.lastTrainedDate)+'</p>':''}
+ <button class="primary full">Uložit stroj</button>
+ ${old?'<button type="button" class="danger full" id="remove">Smazat stroj</button>':''}</form>`;
+ const extra=new Set(m.secondaryMuscles);
+ $('#secondary').innerHTML=chips([...extra],'void');
+ $('#secondary').querySelectorAll('button').forEach((b,j)=>{
+  b.onclick=()=>{const g=groups[j];extra.has(g)?extra.delete(g):extra.add(g);b.classList.toggle('on');b.setAttribute('aria-pressed',extra.has(g))};
+ });
+ rate(m.comfortRating);
+ $('#editor').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('#name').value.trim(),kg=kilos(),g=$('#group').value;
+  if(kg===null)return;
+  if(!name)return alert('Vyplň název stroje.');
+  if(m.history.some(h=>h.weightKg>kg))return alert('V historii už máš vyšší váhu.');
+  extra.delete(g);
+  if(update(i,{...m,name,muscleGroup:g,secondaryMuscles:[...extra],comfortRating:score(),notes:$('#notes').value.trim(),maxWeightKg:kg,bestReps:+$('.num-reps').value})){
+   modal.close();modal.replaceChildren();filter='';go(page,i);toast('Stroj uložen');
+  }
+ };
+ if(old)$('#remove').onclick=()=>{
+  if(confirm('Smazat stroj včetně historie?')&&save({...db,machines:db.machines.filter((_,k)=>k!==i)})){
+   modal.close();modal.replaceChildren();filter='';go(page,0);
+  }
+ };
+ modal.showModal();modal.scrollTop=0;
+}
+function allLogs(){
+ return db.machines.flatMap(m=>m.history.map(h=>({...h,name:m.name}))).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+}
+function logForm(){
+ const m=db.machines[selected];
+ if(!m){view.insertAdjacentHTML('beforeend','<div class="card">Pro první zápis přidej stroj nebo načti ukázková data na záložce Data.</div>');return}
+ const last=m.history.at(-1);
+ view.insertAdjacentHTML('beforeend',`<div id="result" role="status"></div>
+ <form id="log" class="card">
+ <label>Stroj<select id="which" onchange="go(1,this.selectedIndex)">${db.machines.map((x,i)=>`<option ${i===selected?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+ <p>PR · ${fmt(m.maxWeightKg)} kg ${m.bestReps?'× '+m.bestReps:''}</p>
+ ${m.notes?'<p class="note">'+esc(m.notes)+'</p>':''}
+ ${field('kg','Váha (kg)',last?.weightKg??'',true)}
+ <div class="grid">${field('sets','Série',last?.sets||3)}${field('reps','Opakování',last?.reps||10)}</div>
+ <label>Jak ti dnes stroj seděl? (volitelné)</label>
+ <div class="stars ratingInput"></div><small>Hodnocení aktualizuje pohodlí v katalogu.</small>
+ <button class="primary full">${icon(7)} Uložit zápis</button></form>
+ <h2>Poslední zápisy</h2>
+ ${allLogs().slice(0,10).map(h=>`<div class="card"><h3>${esc(h.name)}</h3>
+ <div class="row"><strong>${fmt(h.weightKg)} kg · ${h.sets} × ${h.reps}</strong><small>${dateText(h.date)}</small></div>${h.rating?stars(h.rating):''}</div>`).join('')||'<p>Zatím nemáš žádný zápis.</p>'}`);
+ rate(0,true);
+ $('#log').onsubmit=e=>{
+  e.preventDefault();
+  const weightKg=kilos();if(weightKg===null)return;
+  const h={date:new Date().toISOString(),weightKg,sets:+$('.num-sets').value,reps:+$('.num-reps').value,rating:score()||null};
+  const pr=weightKg>m.maxWeightKg;
+  const next={...m,lastTrainedDate:h.date,history:[...m.history,h],comfortRating:h.rating??m.comfortRating};
+  if(pr||weightKg===m.maxWeightKg&&h.reps>m.bestReps){
+   next.maxWeightKg=weightKg;next.bestReps=h.reps;
+  }
+  if(update(selected,next)){
+   go(1);$('#result').innerHTML='<div class="success">'+(pr?'🏆 NOVÉ PR! · '+fmt(weightKg)+' kg':'✓ Zápis uložen')+'</div>';
+  }
+ };
+}
+const patterns=[/^(prs[aoeium]|prsn|hrud|chest)/,/^(zad(a|um|y|ech)?$|zadov|latiss|back$)/,/^(bicak|bicep|bic$)/,/^(tricak|tricep|tric$)/,/^(ramen|delt)/,/^(noh|noz|kvadri|quadr|hamstr|steh|lyt|hyzd)/,/^(brich|bris|abs$|core$)/];
+function parsePlan(s){
+ return norm(s).split(/[,;.!?\n]+|\b(?:potom|pote|pak(?:\s+jeste)?|dalsi\s+den|zitra|pozitri|nasledne|den\s*\d+)\b/).map(part=>{
+  const found=new Set();
+  for(const word of part.split(/[^a-z]+/)){
+   const i=patterns.findIndex(r=>r.test(word));if(i>=0)found.add(groups[i]);
+  }
+  return [...found];
+ }).filter(day=>day.length);
+}
+function toggleDay(i,g){
+ const d=quick[i];d.includes(g)?d.splice(d.indexOf(g),1):d.push(g);
+ $('#day'+i).innerHTML=chips(d,'g'+i);
+}
+function g0(g){toggleDay(0,g)}
+function g1(g){toggleDay(1,g)}
+function g2(g){toggleDay(2,g)}
+function planner(){
+ view.insertAdjacentHTML('beforeend',`
+ <div class="grid" style="margin:18px 0">
+ ${['Vlastní text','Rychlý výběr'].map((t,i)=>`<button class="${mode===i?'on':''}" onclick="mode=${i};go(2)">${t}</button>`).join('')}</div>
+ <div class="card">${mode?quick.map((d,i)=>`<h3>Den ${i+1}</h3><div id="day${i}">${chips(d,'g'+i)}</div>`).join(''):
+ `<label>Co chceš cvičit?<textarea rows="4" placeholder="Dnes bicák a tricák, zítra záda a prsa, pak nohy." oninput="draft=this.value">${esc(draft)}</textarea></label>
+ <p>Partie ve stejný den spoj slovem „a“. Čárka nebo nový řádek začíná další den.</p>`}
+ <button class="primary full" onclick="generate()">Sestavit trénink</button></div><section id="plan"></section>`);
+ renderPlan();
+}
+function generate(){
+ const days=mode?quick.map(d=>d.slice()):parsePlan(draft);
+ if(!days.some(d=>d.length))return toast('Vyber nebo napiš alespoň jednu partii.');
+ if(save({...db,days})){renderPlan();$('#plan').scrollIntoView()}
+}
+const suggestions=['Chest Press','Stahování horní kladky','Bicepsový zdvih na kladce','Stlačování kladky s lanem','Tlaky na ramena','Leg Press','Zkracovačky na stroji'];
+function addIdea(j){
+ if(update(db.machines.length,machine(suggestions[j],groups[j]))){
+  filter='';renderPlan();toast('Přidáno do katalogu');
+ }
+}
+function overlap(prev,day){
+ return [['prsa','triceps'],['záda','biceps']].map(([a,b])=>{
+  if(!(prev.includes(a)&&day.includes(b)||prev.includes(b)&&day.includes(a)))return '';
+  return `<div class="warn">⚠ ${a==='prsa'?'Tlaky na prsa zapojují i triceps.':'Přítahy na záda zapojují i biceps.'} Po včerejším tréninku zvaž o jednu sérii méně.</div>`;
+ }).join('');
+}
+function rank(a,b){
+ return Number(risky(a))-Number(risky(b))||b.comfortRating-a.comfortRating||
+ (Date.parse(a.lastTrainedDate)||0)-(Date.parse(b.lastTrainedDate)||0);
+}
+function exercises(g){
+ const j=groups.indexOf(g);
+ const best=db.machines.filter(m=>m.muscleGroup===g).sort(rank).slice(0,2);
+ if(!best.length)return `<article class="card"><div class="tag">${cap(g)}</div><h3>${suggestions[j]}</h3>
+ <p class="accent">[Návrh – přidat do katalogu]</p><p>Kalibrační série · 1 × 10</p>
+ <button class="soft" onclick="addIdea(${j})">＋ Přidat</button></article>`;
+ return best.map(m=>`<article class="card">
+ <div class="row"><span class="tag">${cap(g)}</span>${stars(m.comfortRating)}</div>
+ <h3>${esc(m.name)}</h3>
+ ${risky(m)?'<div class="warn">⚠ Nízké hodnocení nebo zmínka o bolesti. Zvaž jiný cvik.</div>':''}
+ <p class="accent">${m.maxWeightKg?'≈ '+fmt(Math.round(m.maxWeightKg*8.25)/10)+' kg · 3 × 8–10':'Kalibrační série · 1 × 10'}</p>
+ ${m.notes?'<p class="note">'+esc(m.notes)+'</p>':''}
+ <button class="full" onclick="go(1,${db.machines.indexOf(m)})">Zapsat výkon</button></article>`).join('');
+}
+function renderPlan(){
+ $('#plan').innerHTML=db.days.length?'<h2>Tvůj plán</h2><p>Nejvýše dva stroje na partii podle pohodlí a délky pauzy. Váha je orientační (82,5 % PR).</p>'+
+ db.days.map((d,i)=>d.length?`<h2>Den ${i+1}</h2>${overlap(db.days[i-1]||[],d)}${d.map(exercises).join('')}`:'').join(''):'';
+}
+function dataPage(){
+ view.insertAdjacentHTML('beforeend',`
+ <div class="grid card stats">
+ <div><strong>${db.machines.length}</strong><small>Stroje</small></div>
+ <div><strong>${allLogs().length}</strong><small>Tréninky</small></div>
+ <div><strong>${fmt(db.machines.reduce((sum,m)=>sum+m.maxWeightKg,0))}</strong><small>Součet PR (kg)</small></div></div>
+ <p>Každý zápis se počítá jako jeden trénink.</p>
+ <h2>Zálohy</h2>
+ <p>Data zůstávají v tomto prohlížeči. Před vymazáním dat webu nebo změnou zařízení si stáhni zálohu.</p>
+ <button class="full primary" onclick="download()">${icon(8)} Exportovat zálohu (JSON)</button>
+ <button class="full" onclick="$('#file').click()">${icon(9)} Importovat zálohu (JSON)</button>
+ <input hidden style="display:none" type="file" id="file" accept=".json,application/json">
+ <h2>Správa dat</h2>
+ <button class="full" onclick="demo()">Načíst ukázková data</button>
+ <button class="full danger" onclick="wipe()">Smazat vše</button>`);
+ $('#file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  e.target.value='';
+  try{
+   const data=validate(JSON.parse(await file.text()));
+   if(confirm('Nahradit všechna data zálohou? Počet strojů v záloze je '+data.machines.length+'.')&&save(data,true))reset('Záloha obnovena');
+  }catch{alert('Neplatná záloha GymLog. Data zůstala beze změny.')}
+ };
+}
+function download(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+ a.download='GymLog-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function reset(msg){
+ filter='';draft='';quick=[[],[],[]];mode=0;go(0,0);toast(msg);
+}
+function wipe(){
+ if(confirm('Opravdu smazat všechny stroje, zápisy i plán?')&&save(blank(),true))reset('Všechna data smazána');
+}
+function demo(){
+ if((db.machines.length||db.days.length)&&!confirm('Nahradit stávající stroje, historii i plán ukázkovými daty?'))return;
+ const rows=[
+ ['Chest Press Technogym',0,75,5,'Sedák na 4, úchop v šířce ramen.'],
+ ['Veslování vsedě',1,65,4,'Opěrka na 3.'],
+ ['Scottova lavice',2,32.5,5,'Výška sedáku 5.'],
+ ['Kladka – lano',3,35,4,''],
+ ['Leg Press',5,160,5,'Opěradlo na 2.'],
+ ['Peck Deck',0,55,3,'Bolest ramene.']
+ ];
+ const machines=rows.map(([name,j,weightKg,rating,notes],i)=>{
+  const date=new Date(Date.now()-(i+1)*86400000).toISOString();
+  return {...machine(name,groups[j]),maxWeightKg:weightKg,bestReps:8,comfortRating:rating,notes,lastTrainedDate:date,history:[{date,weightKg,reps:8,sets:3,rating}]};
+ });
+ if(save({machines,days:[]}))reset('Ukázková data načtena');
+}
+go(0);
+</script>
+</body>
+</html>
