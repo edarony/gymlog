@@ -192,7 +192,14 @@ input[type=date]{-webkit-appearance:none;min-width:0}
 #view>.card>.metrics{font-size:15px;margin-top:12px}
 #view>.card>.metrics b{color:var(--a)}
 @media(max-width:360px){.subtabs button{font-size:13px}}
-
+.plot{margin:16px 0;padding:12px;background:#10111b;border-radius:14px}
+.plot svg{display:block;width:100%;height:auto}
+.plot summary{font-size:13px;color:var(--a);padding-top:10px}
+#today{text-align:right;font-variant-numeric:tabular-nums}
+.exercise .alt[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--a);background:#292540}
+.exercise .alt{text-align:left}
+.exercise details{margin-top:10px}
+.exercise select{width:100%;min-width:0}
 .chart{margin:14px 0 0}
 .chart figcaption{font-size:14px;font-weight:650}
 .chart svg{display:block;width:100%;height:auto;margin:5px 0 2px}
@@ -200,6 +207,7 @@ input[type=date]{-webkit-appearance:none;min-width:0}
 .chart .guide{stroke:var(--line)}
 .chart .plot-bar,.chart .plot-dot{fill:var(--a)}
 .chart .plot-line{stroke:var(--a);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.exercise .alt .accent{display:block;font-size:12px}.exercise .pickTools{display:flex;gap:8px;margin:10px 0}.pickTools button{font-size:13px;flex:1;padding:7px}
 </style>
 </head>
 <body>
@@ -260,7 +268,7 @@ if(ctx){
  ctx.strokeStyle='#17132c';ctx.lineWidth=2;ctx.lineCap='round';ctx.stroke(new Path2D(paths[0]));
  touch.rel='apple-touch-icon';touch.href=canvas.toDataURL();document.head.append(touch);
 }
-const key='gymlog.v1', blank=()=>({machines:[],days:[],floorball:true,visits:{},swaps:{},weeks:{}});
+const key='gymlog.v1', blank=()=>({machines:[],days:[],floorball:true,visits:{},swaps:{},selections:{},weeks:{}});
 const types=[
  ['Chest Press',0,[3,4],'Velký prsní sval','Triceps a přední delty','Opěrka stabilizuje trup při vodorovném tlaku.',/chest press|tlak.*prs/],
  ['Peck Deck / Butterfly',0,[4],'Prsní svaly','Přední delty','Přiblížení paží před tělem procvičí prsa bez výrazného tlaku tricepsem.',/pe[c]?k? deck|butterfly|rozpaz.*stroj/],
@@ -308,11 +316,15 @@ const types=[
  ['Záda u lavice',8,[],'Široký sval zádový','Ramena','Dlaně opři o lavici a posuň boky dozadu. Protáhneš boky trupu po přítazích.',/zada|lavic/],
  ['Přední strana stehen',8,[],'Kvadricepsy','Přední strana kyčle','Přidrž se opory a pomalu přibliž patu k hýždi. Hodí se po dřepech a florbalu.',/steh|kvad/],
  ['Lýtko u zdi',8,[],'Lýtkové svaly','Oblast kotníku','Opři se o zeď a nech zadní patu na zemi. Protáhneš lýtko po běhu a odrazech.',/lytk/],
- ['Triceps nad hlavou',8,[],'Triceps','Široký sval zádový','Pokrč paži nad hlavou a lehce ji přidrž za loket. Zaměříš se na zadní stranu paže po tlacích.',/triceps/]
+ ['Triceps nad hlavou',8,[],'Triceps','Široký sval zádový','Pokrč paži nad hlavou a lehce ji přidrž za loket. Zaměříš se na zadní stranu paže po tlacích.',/triceps/],
+ ['Triceps na kladce – V tyč',3,[],'Triceps','Předloktí','Lokty drž u těla a stlačuj lomenou tyč bez švihu.',/triceps.*v tyc/],
+ ['Obrácený peck deck',4,[1],'Zadní delty','Mezilopatkové svaly','Opři hrudník a rozpaž bez zvedání ramen.',/obraceny peck/],
+ ['Rotace trupu na stroji',6,[],'Šikmé břišní svaly','Stabilizátory trupu','Otáčej se pomalu v pohodlném rozsahu. Procvič obě strany.',/rotace trupu/],
+ ['Ruční ergometr',7,[4,2,3],'Vytrvalost horní části těla','Ramena a paže','Vsedě otáčej klikami plynule. Nohy nech v klidu.',/rucni ergometr/]
 ].map(([name,g,s,main,help,why,re],i)=>({name,g:groups[g],s:s.map(j=>groups[j]),main,help,why,re,i}));
 const labels=[
  'Vodorovný tlak','Butterfly','Šikmý tlak','Horní · široká tyč','Přítah vsedě','T-osa','Šikmý tlak nohama','Extenze kolen','Ohyb vsedě','Ohyb vleže','Roznožení','Snožení','Zdvih s oporou','Scott · EZ osa','Horní · lano','Horní · rovná tyč','Tlak nad hlavu','Upažení','Ohyb trupu','Lavice 45°','Chůze / běh','Šlapání','Veslování','Eliptický krok',
- 'Rovná lavice · osa','Šikmá lavice · činky','Střed · 2 madla','Horní · V-adaptér','Dolní · trojúhelník','Horní · lano','Dolní · rovná osa','Dolní · lano','Jednoručky','Horní · madlo','Dolní · lano','Dolní · madlo','Ve výši očí · lano','Vedená osa','Výpony vestoje','Horní · lano','Střed · madlo','Opěrky loktů','Rám dveří','Lavice','Stoj s oporou','Stěna','Paže v ohnutí'
+ 'Rovná lavice · osa','Šikmá lavice · činky','Střed · 2 madla','Horní · V-adaptér','Dolní · trojúhelník','Horní · lano','Dolní · rovná osa','Dolní · lano','Jednoručky','Horní · madlo','Dolní · lano','Dolní · madlo','Ve výši očí · lano','Vedená osa','Výpony vestoje','Horní · lano','Střed · madlo','Opěrky loktů','Rám dveří','Lavice','Stoj s oporou','Stěna','Paže v ohnutí','Horní · V tyč','Opora hrudníku','Rotace vsedě','Ruční kliky'
 ];
 const timed=g=>g==='kardio'||g==='protažení';
 const clock=h=>h?.seconds?h.seconds+' s':h?.minutes?h.minutes+' min':'—';
@@ -350,10 +362,64 @@ function helpers(m){
  const s=t?.s??({'prsa':['triceps','ramena'],'záda':['biceps'],'ramena':['triceps'],'kardio':['nohy']}[m.muscleGroup]||[]);
  return [...new Set([...s,...(m.secondaryMuscles||[])])].filter(g=>g!==m.muscleGroup);
 }
+// Jednotlivé varianty sdílejí technické pokyny podle pohybu, nikoliv podle názvu partie.
+function cue(m){
+ const id=modelOf(m);
+ const tips=[
+  [[0,2],'Nastav madla do výšky hrudníku. Opři záda, zápěstí drž nad lokty a vrať madla pomalu.'],
+  [[1,26],'Lokty nech lehce pokrčené. Spoj paže před hrudníkem a vrať je jen do pohodlného rozsahu.'],
+  [[3,27],'Zajisti stehna pod opěrkou. Táhni lokty k bokům, ne za hlavu. Nezakláněj se švihem.'],
+  [[4,5,28],'Zpevni trup a táhni lokty dozadu. Ramena nezvedej k uším, při návratu neškubej.'],
+  [[6],'Chodidla nech celou plochou na desce. Kolena veď ve směru špiček. Zastav dřív, než se pánev odlepí od opěry.'],
+  [[7,8,9],'Nastav osu stroje proti kolenu. Pánev drž na opěře, pohyb veď kolenem a zátěž pomalu vrať.'],
+  [[10,11],'Opři záda a pohybuj stehny bez houpání trupem. Nenech závaží dopadnout.'],
+  [[12,13,30,31,32],'Nadloktí drž v klidu. Ohni lokty bez zhoupnutí trupu, poté pomalu spouštěj.'],
+  [[14,15,33,47],'Lokty udrž u boků a natahuj jen předloktí. Nepomáhej si předklonem.'],
+  [[16],'Zpevni břicho a opři záda. Tlač vzhůru bez prohýbání v bedrech.'],
+  [[17,35],'Veď pohyb lokty do stran, přibližně do výšky ramen. Vynech švih a krčení ramen.'],
+  [[18,39],'Přibližuj žebra k pánvi, netahej za hlavu. Při návratu udrž napětí.'],
+  [[19],'Pohyb veď z kyčlí. Zvedni trup jen do přímky s nohama bez záklonu.'],
+  [[20,21,23,50],'Začni malým odporem. Při lehké intenzitě zvládneš mluvit v celých větách. Na závěr zpomal.'],
+  [[22],'Zatlač nohama, narovnej trup a přitáhni madlo. Vracej nejprve paže, pak trup a nakonec pokrč kolena.'],
+  [[24,25],'Chodidla na zemi, lopatky opřené o lavici. Spouštěj kontrolovaně, neodrážej zátěž od hrudníku. U osy použij jištění.'],
+  [[29],'Zachovej mírný ohyb loktů. Táhni z ramen, bez záklonu a prohýbání beder.'],
+  [[34],'Zpevni trup a drž nadloktí stabilně. Natahuj lokty bez prohnutí v bedrech.'],
+  [[36,48],'Veď lokty do stran, drž klidný trup a nenech ramena vystoupat k uším.'],
+  [[37],'Nastav bezpečnostní dorazy. Drž celé chodidlo na podložce a veď kolena ve směru špiček.'],
+  [[38],'Zvedej a spouštěj paty bez odrazu. Kotníky nevykláněj do stran.'],
+  [[40,49],'Pánev stabilizuj a nepomáhej si švihem. Procvič obě strany stejným počtem opakování.'],
+  [[41],'Zvedej kolena bez rozhoupání. Pomalu je spusť, ramena netlač k uším.']
+ ];
+ if(m.muscleGroup==='protažení')return 'Drž mírný tah bez bolesti a pružení. Dýchej plynule a vystřídej strany.';
+ return tips.find(([ids])=>ids.includes(id))?.[1]||'Pohyb prováděj kontrolovaně v pohodlném rozsahu. Nastavení stroje si nech ukázat trenérem.';
+}
+function trainingSummary(dates){
+ const days=dates.map(d=>routine(d,planned(d)).filter(m=>!timed(m.muscleGroup)));
+ const rows=groups.filter(g=>!timed(g)).map(g=>{
+  const main=days.map(ms=>ms.filter(m=>m.muscleGroup===g).length);
+  const support=days.filter(ms=>ms.some(m=>helpers(m).includes(g))).length;
+  const count=days.filter((ms,i)=>main[i]||ms.some(m=>helpers(m).includes(g))).length;
+  return `<div class="recovery"><b>${cap(g)} · ${main.reduce((a,b)=>a+b,0)*3} přímých sérií</b>
+   <small>Přímo · ${main.filter(Boolean).length} dní · Pomocně · ${support} dní</small>
+   ${count<2?'<small class="accent">'+(count?'Jen jeden den zátěže':'Bez zátěže')+'</small>':''}</div>`;
+ }).join('');
+ return `<details id="frequency"><summary>Kolikrát týdně zatížím každou partii?</summary>
+ <p>Obecný cíl je posilovat velké svalové skupiny alespoň dvakrát týdně s volným dnem mezi zátěžemi stejné partie. Přímé série počítám podle návrhu 3 × 10. Pomocná práce, kardio a florbal se do nich nepřičítají.</p>${rows}</details>`;
+}
+function pairing(ms){
+ const has=(...ids)=>ms.some(m=>ids.includes(modelOf(m)));
+ const tips=[];
+ if(has(0,2,24,25)&&has(14,15,33,34,47))tips.push('Nejdřív tlak na prsa, potom triceps. Předčasné unavení tricepsu může omezit tlak.');
+ if(has(3,4,5,27,28)&&has(12,13,30,31,32))tips.push('Nejdřív tah na záda, potom zdvihy. Biceps pomáhá už při tahu.');
+ if(has(3,27)&&has(4,5,28))tips.push('Svislé stahování a vodorovný přítah procvičí záda ze dvou směrů.');
+ if(has(6,37)&&has(8,9))tips.push('Po tlaku nohama nebo dřepu následuje ohyb kolene pro zadní stranu stehen.');
+ if(has(0,2,24,25)&&has(16))tips.push('Oba tlaky zapojují přední delty a triceps. Pokud druhý tlak ztrácí kvalitu, zvol upažování.');
+ return tips.length?'<p>'+tips.join(' ')+'</p>':'';
+}
 function info(m){
  const t=typeOf(m),[main,help,why]=t?[t.main,t.help,t.why]:basics[groups.indexOf(m.muscleGroup)];
  const more=(m.secondaryMuscles||[]).filter(g=>!t?.s.includes(g));
- return `<div class="explain"><b>${m.muscleGroup==='protažení'?'Protahuje':'Hlavní'}</b> · ${main}<br><b>Pomocné</b> · ${help}${more.length?' · '+more.join(', '):''}<p>${why}</p></div>`;
+ return `<div class="explain"><b>${m.muscleGroup==='protažení'?'Protahuje':'Hlavní'}</b> · ${main}<br><b>Pomocné</b> · ${help}${more.length?' · '+more.join(', '):''}<p>${why}</p><p><b>Provedení</b> · ${cue(m)}</p></div>`;
 }
 // Miniatury strojů. Tmavá konstrukce, fialové opěry a madla.
 function drawing(i){
@@ -415,7 +481,11 @@ function drawing(i){
  [bench+'M38 52L68 41L91 47L103 81M69 33a6 6 0 1 1 1 0','M20 56H63M36 51L68 40'],
  ['M25 82V12M25 31H61V55L55 82M61 55L80 78L88 49M60 24a7 7 0 1 1 1 0','M61 32L88 49M81 78L88 49'],
  ['M19 82V12M19 33L50 35L63 55L46 81M49 28a7 7 0 1 1 1 0M10 82H109','M63 55L94 81H105'],
- [head+'M57 34L38 15L56 29','M59 34L79 16L42 15']
+ [head+'M57 34L38 15L56 29','M59 34L79 16L42 15'],
+ [high+'M42 44H70M71 17V50','M55 63L71 50L87 63'],
+ ['M18 82H102M55 79V16M28 22H90M29 22V47M90 22V47','M43 69H74M60 35V58M29 39V51M90 39V51'],
+ ['M18 82H102M60 80V64M31 49V22H89V49','M39 62H81M31 32V48M89 32V48M42 12Q60 3 78 12L70 14'],
+ ['M12 82H108M36 81V60M80 82V34a14 14 0 1 1 1 0','M20 59H51M20 59V30M64 30H73L87 14H97']
 
 
  ][i]||['M22 61L49 34M69 54L98 25M36 77L78 35M17 52L45 80M73 13L102 41','M30 46L52 68M65 25L90 50'];
@@ -493,7 +563,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const risky=m=>m.comfortRating===1||norm(m.notes).includes('bolest');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
 const stars=n=>'<span class="rating" aria-label="'+n+' z 5">'+'★'.repeat(n)+'<span class="dim">'+'★'.repeat(5-n)+'</span></span>';
-const dateText=d=>new Date(d).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'});
+const dateText=d=>new Date(typeof d==='string'&&d.length===10?d+'T12:00:00':d).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'});
 function toast(msg){
  clearTimeout(timer);$('#toast').textContent=msg;
  timer=setTimeout(()=>$('#toast').textContent='',2900);
@@ -516,6 +586,8 @@ function validate(data){
   check(date(w)&&w.length===10&&goalOk(plan)&&plan.days&&typeof plan.days==='object'&&!arr(plan.days));
   for(const [d,items] of Object.entries(plan.days))check(date(d)&&d.length===10&&arr(items)&&items.every(v=>typeof v==='string'));
  }
+ data.selections??={};
+ check(data.selections&&typeof data.selections==='object'&&!arr(data.selections)&&Object.values(data.selections).every(a=>arr(a)&&a.length<=5&&a.every(v=>typeof v==='string')));
  data.floorball??=true;data.visits??={};data.swaps??={};
  check(typeof data.swaps==='object'&&!arr(data.swaps)&&Object.values(data.swaps).every(x=>typeof x==='string'));
  check(typeof data.floorball==='boolean'&&typeof data.visits==='object'&&!arr(data.visits));
@@ -583,7 +655,7 @@ function mainTab(i){
 }
 function go(i,index=selected){
  page=i;selected=db.machines[index]?index:0;$('#toast').textContent='';window.scrollTo(0,0);
- $('#today').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long'});
+ updateClock();
  $('nav').innerHTML=tabs.map((t,j)=>`<button ${i===j+1?'class="on" aria-current="page"':''} onclick="mainTab(${j+1})">${icon(j+1)}${t}</button>`).join('');
  view.innerHTML=`<div class="row"><h1>${tabs[i-1]}</h1>${i===3&&!inner[3]?'<button class="primary" onclick="edit()">＋ Přidat stroj</button>':''}</div>`;
  view.insertAdjacentHTML('beforeend',`<div class="seg subtabs" style="--tabs:${subtabs[i].length}">${subtabs[i].map((t,j)=>`<button aria-pressed="${inner[i]===j}" class="${inner[i]===j?'on':''}" onclick="switchPane(${j})">${t}</button>`).join('')}</div>`);
@@ -738,9 +810,10 @@ function replaceTask(i,d,pick){
  const start=weekOf(d),w=db.weeks[start],machines=db.machines.slice();
  const m=pick.idea?preset(pick.model):pick;
  if(pick.idea)machines.push(m);
- const days={...w.days,[d]:w.days[d].map(id=>id===machines[i].id?m.id:id)};
- const swaps={...db.swaps,[d+'_'+m.muscleGroup]:ref(m)};
- if(save({...db,machines,swaps,weeks:{...db.weeks,[start]:{...w,days}}})){
+ const orderedDay=ordered(assigned(d).map(j=>i===j?m:machines[j]));
+ const days={...w.days,[d]:orderedDay.map(x=>x.id)};
+ const selections={...db.selections,[d+'_'+m.muscleGroup]:orderedDay.filter(x=>x.muscleGroup===m.muscleGroup).map(ref)};
+ if(save({...db,machines,selections,weeks:{...db.weeks,[start]:{...w,days}}})){
   modal.close();openLog(d);toast('Cvik vyměněn');
  }
 }
@@ -779,7 +852,7 @@ function planFromLog(){
 }
 
 function targetText(m){
- return m.muscleGroup==='protažení'?'30 s na stranu':m.muscleGroup==='kardio'?'15 min':'3 × 10'+(m.maxWeightKg?' · cca '+fmt(Math.round(m.maxWeightKg*8.25)/10)+' kg':' · kalibrace');
+ return m.muscleGroup==='protažení'?'30 s na stranu':m.muscleGroup==='kardio'?'15 min':'3 × 10';
 }
 function setRow(n,w='',r=10){
  return `<div class="setRow"><b>${n}</b><input required inputmode="decimal" aria-label="Váha série ${n} v kg" placeholder="kg" value="${esc(w)}" pattern="[0-9]+([.,][0-9]{1,2})?" title="Váha v kg, nejvýše dvě desetinná místa"><input type="number" inputmode="numeric" min="1" max="10000" required aria-label="Opakování série ${n}" value="${r}"></div>`;
@@ -809,6 +882,7 @@ function record(i,d='',j=-1){
  modal.innerHTML=`<form id="session"><div class="row"><h2>${esc(m.name)}</h2>${closeBtn()}</div>
  ${metrics(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}
  ${d?`<p>V plánu · ${when(d)}</p>`:''}
+ <details><summary>Jak cvik provést</summary>${info(m)}</details>
  <label>Datum výkonu<input type="date" id="actualDate" value="${day}" max="${today}" required></label>
  ${isTime?field(unit,unit==='seconds'?'Délka (s)':'Délka (min)',last?.[unit]??(unit==='seconds'?30:15)):
  `<div class="setRow headings"><span>#</span><span>Váha (kg)</span><span>Opakování</span></div>
@@ -864,7 +938,7 @@ const series=[
  [['prsa','triceps'],['nohy','břicho'],['záda','biceps'],['ramena','kardio'],['břicho'],['prsa','triceps'],['záda','biceps']],
  [['záda','prsa','ramena'],['nohy'],['biceps','triceps'],['břicho','kardio'],['záda'],['prsa'],['břicho','kardio']]
 ];
-const titles=['Klasický týden','Tlaky a tahy','Důraz na ramena'];
+
 let slots=db.schedule?.slots.slice()||[0,2,4,5];
 const savedChoices=()=>weekdays.map((_,d)=>db.schedule?.locked[d]?.slice()||[]);
 let pickedDays=!!db.schedule,chosen=savedChoices(),weekShift=0,expanded='';
@@ -894,42 +968,132 @@ function weekInput(text){
  }
  return {days:unique(days).sort((a,b)=>a-b),locked};
 }
-function template(ds,k,locked={}){
- const q=series[k].map(a=>a.slice());
- if(ds.length===1&&allowed(ds[0],'nohy')){
-  q[0]=[...q[0],'nohy'];
-  q.splice(1,1);
+// Rozdělení bloků podle dostupných dnů. Penalizace slouží jen k řazení návrhů.
+function optionsFor(ds,locked={},goal=db.goal||{focus:[],kind:0}){
+ const options=[],manual=Object.keys(locked).length>0;
+ const push=['prsa','triceps'],pull=['záda','biceps'],upper=['záda','prsa'];
+ const legs=ds.some(d=>allowed(d,'nohy'));
+ const patterns=[
+  [upper,['nohy'],['ramena','biceps','triceps'],['břicho','kardio']],
+  [[...push,'ramena'],pull,['nohy','břicho'],['kardio']],
+  [['záda','prsa','ramena'],['nohy'],['biceps','triceps','břicho'],['kardio','protažení']]
+ ];
+ function solve(k,fixed){
+  const days=ds.map(d=>unique((fixed[d]||[]).filter(g=>allowed(d,g))));
+  const moved=ds.some(d=>fixed[d]?.includes('nohy')&&!allowed(d,'nohy'));
+  const free=ds.map((_,i)=>i).filter(i=>!days[i].length&&!fixed[ds[i]]?.length);
+  let blocks=patterns[k].map(a=>a.filter(g=>(legs||g!=='nohy')&&!days.flat().includes(g))).filter(a=>a.length);
+  if(ds.length<3){
+   blocks=[[...upper],['nohy'],[['břicho'],['ramena'],['kardio']][k]].map(a=>a.filter(g=>(legs||g!=='nohy')&&!days.flat().includes(g))).filter(a=>a.length);
+  }
+  if(k===1&&ds.length===3)blocks=blocks.filter(a=>!a.includes('kardio'));
+  if(k===2&&ds.length===3)blocks=blocks.filter(a=>!a.includes('protažení'));
+  if(free.length>=5){
+   const j=blocks.findIndex(a=>a.includes('břicho')&&a.length>1);
+   if(j>=0){blocks[j]=blocks[j].filter(g=>g!=='břicho');blocks.push(['břicho'])}
+  }
+  const penalty=(i,block)=>{
+   const d=ds[i],a=days[i],both=unique([...a,...block]);
+   const support=gs=>unique(gs.flatMap(g=>({'prsa':['triceps','ramena'],'záda':['biceps'],'ramena':['triceps']}[g]||[])));
+   let cost=3*a.length+Math.max(0,both.length-4)*12;
+   if(d===1&&floor()&&block.some(g=>g!=='protažení'))cost+=18;
+   if(d===2&&floor()&&block.includes('nohy'))cost+=35;
+   if(both.includes('nohy')&&both.includes('kardio'))cost+=14;
+   if(block.includes('kardio')&&floor()&&d<3)cost+=10;
+   for(let j=0;j<days.length;j++){
+    if(i===j)continue;
+    const dist=Math.abs(ds[j]-d),b=days[j];
+    if(dist!==1&&dist!==6)continue;
+    const shared=block.filter(g=>b.includes(g)||support(b).includes(g)).length+support(block).filter(g=>b.includes(g)).length;
+    cost+=shared*32;
+    if((block.includes('kardio')&&b.includes('nohy'))||(b.includes('kardio')&&block.includes('nohy')))cost+=9;
+   }
+   return cost;
+  };
+  function put(block,indices){
+   const choices=indices.filter(i=>block.every(g=>allowed(ds[i],g)));
+   choices.sort((a,b)=>penalty(a,block)-penalty(b,block));
+   if(choices.length)days[choices[0]]=unique([...days[choices[0]],...block]);
+  }
+  const all=ds.map((_,i)=>i);
+  if(moved&&legs&&!days.flat().includes('nohy'))put(['nohy'],all);
+  if(free.length){
+   // Nejprve rezervuj místo pro nohy, pak rozlož horní polovinu těla.
+   blocks.sort((a,b)=>Number(b.includes('nohy'))-Number(a.includes('nohy')));
+   for(const block of blocks){
+    const missing=block.filter(g=>!days.flat().includes(g));
+    if(!missing.length)continue;
+    if(missing.includes('nohy')&&!free.some(i=>allowed(ds[i],'nohy')))continue;
+    put(missing,free);
+   }
+  }
+  if(k===0&&!manual&&ds.length>1){
+   const usable=all.filter(i=>!floor()||ds[i]!==1);
+   const spaced=(i,j)=>Math.abs(ds[i]-ds[j])>=2&&Math.abs(ds[i]-ds[j])<=5;
+   const pairs=usable.flatMap(i=>usable.filter(j=>i<j&&spaced(i,j)).map(j=>[i,j]));
+   if(pairs.length){
+    for(const i of all)days[i]=[];
+    const cost=([i,j])=>Math.abs(3-(ds[j]-ds[i]))+(floor()&&ds[i]===2?1:0);
+    const top=pairs.sort((a,b)=>cost(a)-cost(b))[0];
+    top.forEach(i=>days[i].push('prsa','záda'));
+    const low=usable.filter(i=>allowed(ds[i],'nohy'));
+    const legPairs=pairs.filter(p=>p.every(i=>low.includes(i)&&(!floor()||ds[i]>2)));
+    const legCost=p=>p.reduce((v,i)=>v+(top.includes(i)?2:0)+(floor()&&ds[i]===2?8:0),0)+cost(p);
+    const bottom=legPairs.sort((a,b)=>legCost(a)-legCost(b))[0]||low.sort((a,b)=>legCost([a,a])-legCost([b,b])).slice(0,1);
+    bottom.forEach(i=>days[i].push('nohy'));
+    const core=unique([...bottom,...top]).sort((a,b)=>days[a].length-days[b].length);
+    if(core.length)days[core[0]].push('břicho');
+    for(const i of usable)if(!days[i].length){
+     if(!days.flat().includes('kardio')&&(!floor()||ds[i]>2))days[i].push('kardio');
+     else days[i].push('protažení');
+    }
+   }
+  }
+  for(const g of goal.focus)if(!days.flat().includes(g)){
+   const eligible=free.filter(i=>allowed(ds[i],g));
+   if(eligible.length||!manual)put([g],eligible.length?eligible:all);
+  }
+  for(const [i,day] of days.entries()){
+   if(!day.length&&!fixed[ds[i]]?.length)day.push('protažení');
+   day.sort((a,b)=>groups.indexOf(a)-groups.indexOf(b));
+  }
+  const notes=[];
+  if(!legs)notes.push('Pro nohy přidej den po úterý.');
+  if(moved&&legs)notes.push('Nohy přesunuty po úterním florbalu.');
+  if(floor()&&days.some((a,i)=>ds[i]===2&&a.includes('nohy')))notes.push('Středa je hned po florbalu. Při únavě nohy odlož.');
+  return {days,note:notes.join(' ')};
  }
- if(ds.length===2&&k===1)q[0]=['prsa','záda','triceps'];
- if(ds.length===3&&k===2)q[2]=['biceps','triceps','břicho','kardio'];
- const out=ds.map((d,i)=>{
-  
-  let ix=q.findIndex(a=>a.every(g=>allowed(d,g)));
-  if(i===1&&d===1&&floor())return ['břicho'];
-  if(ix<0)ix=q.findIndex(a=>!a.includes('nohy'));
-  return ix<0?['břicho']:q.splice(ix,1)[0];
- });
- ds.forEach((d,i)=>{if(locked[d]?.length)out[i]=locked[d].slice()});
- const target=ds.findIndex(d=>d>1);
- let moved=false;
- out.forEach((a,i)=>{
-  if(!a.includes('nohy')||allowed(ds[i],'nohy'))return;
-  moved=true;
-  out[i]=a.filter(g=>g!=='nohy');
-  if(!out[i].length)out[i]=ds[i]===0?['záda','prsa']:['břicho'];
-  if(target>=0)out[target]=unique(['nohy',...out[target]]);
- });
- let note=moved&&target>=0?'Nohy přesunuty na '+weekdays[ds[target]].toLowerCase()+' kvůli florbalu.':'';
- if(floor()&&target<0)note='Pro nohy přidej alespoň jeden den od středy do neděle.';
- return {days:out,note};
-}
-function optionsFor(ds,locked={}){
- const options=[];
- const add=(name,data)=>{
-  if(!options.some(o=>JSON.stringify(o.days)===JSON.stringify(data.days)))options.push({name,...data});
- };
- if(Object.keys(locked).length)add('Moje zadání',template(ds,0,locked));
- for(let k=0;k<3&&options.length<3;k++)add(titles[k],template(ds,k));
+ function add(name,o){
+  if(options.length<3&&!options.some(v=>JSON.stringify(v.days)===JSON.stringify(o.days)))options.push({name,...o});
+ }
+ if(manual){
+  return ['Moje zadání','Varianta B','Varianta C'].map((name,k)=>{
+   const o=solve(k,locked);
+   if(k)for(const a of o.days){
+    const main=a.filter(g=>!timed(g)&&g!=='břicho');
+    if(main.length>1){
+     main.push(...main.splice(0,k%main.length));
+     a.splice(0,a.length,...main,...a.filter(g=>!main.includes(g)));
+    }
+   }
+   return {name,...o,variant:k};
+  });
+ }
+ for(let k=0;k<3;k++)add(ds.length<3?['Základ a střed těla','Základ a ramena','Základ a kondice'][k]:['Opakované bloky','Tlaky a tahy','Vršek a paže'][k],solve(k,{}));
+ // Při shodě priorit přidej odlišný závěr.
+ for(const g of ['protažení','břicho','kardio','ramena']){
+  if(options.length===3)break;
+  const base=solve(0,{}),a=base.days.find(x=>!x.includes(g)&&!x.includes('nohy'))||base.days[0];
+  if(!a.includes(g))a.push(g);
+  add('Závěr · '+g,base);
+ }
+ // Při úplně zaplněném dni lze střídat úvodní vícekloubový pohyb.
+ for(const g of ['záda','nohy','prsa','ramena']){
+  if(options.length===3)break;
+  const o=solve(0,{});
+  for(const a of o.days)if(a.includes(g))a.unshift(...a.splice(a.indexOf(g),1));
+  add('Začni · '+g,o);
+ }
  return options;
 }
 function toggleFloor(v){
@@ -937,7 +1101,7 @@ function toggleFloor(v){
  let next={...db,floorball:v};
  if(old){
   const before=db;db=next;
-  const opts=prioritize(optionsFor(old.slots,old.locked),old.slots,db.goal||{focus:[]});
+  const opts=optionsFor(old.slots,old.locked,db.goal||{focus:[],kind:0});
   const active=Math.max(0,opts.findIndex(o=>o.name===old.options[old.active].name));
   next={...next,schedule:{...old,options:opts,active},days:opts[active].days};
   db=before;
@@ -965,7 +1129,7 @@ function parseGoal(text,kind=0){
  if(/objem|hmotnost|nabrat|naber|hypertrof/.test(s))kind=1;
  if(/\b(sil[ayuoe]|silov\w*|zesili\w*|sily)\b/.test(s))kind=2;
  if(/vyvaz|rovnovah/.test(s))kind=0;
- return {kind,focus:unique(parsePlan(text).flat()).filter(g=>!timed(g)),text};
+ return {kind,focus:unique(parsePlan(text).flat()),text};
 }
 let goalDraft={kind:db.goal?.kind||0,text:db.goal?.text||''};
 function goalChange(el){
@@ -979,20 +1143,6 @@ function goalControls(){
  <label>Na co se chceš zaměřit?<input type="text" id="goalText" placeholder="Chci nabrat hmotnost bicáků" value="${esc(goalDraft.text)}" oninput="goalChange(this)"></label>
  <small class="accent" id="goalPreview">${focus.length?'Priorita · '+list(focus):''}</small>`;
 }
-function prioritize(options,ds,goal){
- for(const o of options){
-  for(const g of goal.focus){
-   let ix=o.days.findIndex(a=>a.includes(g));
-   if(ix<0){
-    const choices=ds.map((d,i)=>i).filter(i=>allowed(ds[i],g));
-    choices.sort((a,b)=>o.days[a].length-o.days[b].length);
-    ix=choices[0];
-   }
-   if(ix!=null&&ix>=0)o.days[ix]=unique([g,...o.days[ix]]);
-  }
- }
- return options;
-}
 function suitability(m,g){
  const goal=db.goal;
  if(!goal?.kind||timed(g)||goal.focus.length&&!goal.focus.includes(g))return 0;
@@ -1002,21 +1152,22 @@ function suitability(m,g){
 }
 function weeklyBrief(dates){
  const goal=db.goal||{focus:[],kind:0};
- const days=dates.map(planned),selectedGroups=unique(days.flat());
- const actual=goal.focus.length?goal.focus:selectedGroups.filter(g=>!timed(g));
+ const days=dates.map(d=>planned(d).filter(g=>choice(g,d).selected.length)),selectedGroups=unique(days.flat());
+ const actual=goal.focus.length?goal.focus:unique(dates.flatMap(planned));
  const loads=dates.map(dailyLoad),counts={},overlaps=new Set();
  loads.forEach((v,i)=>{
   for(const g of v.all){
-   counts[g]=(counts[g]||0)+(v.direct.includes(g)?2:1);
+   counts[g]=(counts[g]||0)+(v.direct.includes(g)?v.weight(g):1);
    if(loads[i-1]?.all.includes(g)||loads[i-2]?.all.includes(g))overlaps.add(g);
   }
  });
  const hot=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).slice(0,3);
- const missing=actual.filter(g=>!selectedGroups.includes(g));
+ const missing=actual.filter(g=>!dates.some(d=>planned(d).includes(g)));
  return `<div class="card next"><div class="tag">${stamp(dates[0])} – ${stamp(dates[6])} · ${goalTitles[goal.kind]}</div>
  <h2>${list(actual)||list(selectedGroups)}</h2>
- <p>${goalHints[goal.kind]}</p>
- <small>Možná citlivost za 24–48 h · ${hot.join(', ')||'bez odhadu'}</small>
+ <p>${goalHints[goal.kind]}</p><p>Vybrané partie · ${list(selectedGroups)||"rozbal den a označ cviky"}</p>
+ ${trainingSummary(dates)}
+ <small>DOMS · možná citlivost za 24–48 h · ${hot.join(', ')||'bez odhadu'}</small>
  ${overlaps.size?`<p class="warn">Překryv · ${[...overlaps].join(', ')}</p>`:''}
  ${missing.length?`<p class="warn">Chybí vhodný den pro ${missing.join(', ')}.</p>`:''}
  <button class="full primary" onclick="confirmWeek()">${db.weeks?.[dates[0]]?'Aktualizovat týden v Zápisu':'Potvrdit týden do Zápisu'}</button>
@@ -1027,31 +1178,23 @@ function confirmWeek(){
   const goal={...goalDraft,focus:parseGoal(goalDraft.text).focus};
   const s=db.schedule;
   if(s){
-   const options=prioritize(optionsFor(s.slots,s.locked),s.slots,goal);
+   const options=optionsFor(s.slots,s.locked,goal);
    const active=Math.min(s.active,options.length-1);
    if(!save({...db,goal,schedule:{...s,options,active},days:options[active].days}))return;
+   renderPlan();return toast('Cíl změněn. Zkontroluj návrh a potvrď týden.');
   }else if(!save({...db,goal}))return;
  }
- const start=monday(),days={},machines=db.machines.slice(),swaps={...db.swaps};
+ const start=monday(),days={},machines=db.machines.slice(),selections={...db.selections};
  for(const date of weekDays(start)){
-  const ids=[];
-  for(const g of planned(date)){
-   const pick=choice(g,date).pick;
-   if(!pick)continue;
-   let m=pick;
-   if(pick.idea){
-    m=machines.find(x=>typeOf(x)?.i===pick.model);
-    if(!m){m=preset(pick.model);machines.push(m)}
-   }
-   ids.push(m.id);
-   swaps[date+'_'+g]=ref(m);
-  }
-  if(ids.length)days[date]=unique(ids);
+  const ids=materialize(date,planned(date),machines,selections);
+  if(ids.length)days[date]=ids;
  }
- if(!Object.keys(days).length)return toast('Nejprve sestav týden.');
+ if(!Object.keys(days).length)return toast('Rozbal den a vyber alespoň jeden cvik.');
+ const skipped=weekDays(start).filter(d=>planned(d).length&&!days[d]);
+ if(skipped.length&&!confirm('Bez výběru zůstanou tyto dny volné · '+skipped.map(when).join(', ')+'. Potvrdit ostatní dny?'))return;
  const {kind,focus}=db.goal||{kind:0,focus:[]};
  const weeks={...db.weeks,[start]:{days,kind,focus}};
- if(save({...db,machines,swaps,weeks})){
+ if(save({...db,machines,selections,weeks})){
   openLog(start===weekOf(localDate())?localDate():Object.keys(days)[0]);toast('Týden uložen do Zápisu');
  }
 }
@@ -1069,8 +1212,8 @@ let singleDate='',singleGroups=[],singleSwaps={};
 function singleFor(d){
  singleDate=d;singleSwaps={};
  const current=assigned(d).map(i=>db.machines[i].muscleGroup);
- singleGroups=unique(current.length?current:suggest(d)).filter(g=>allowed(weekday(d),g));
- if(!singleGroups.length)singleGroups=['záda','prsa'];
+ for(const g of unique(current))singleSwaps[g]=assigned(d).map(i=>db.machines[i]).filter(m=>m.muscleGroup===g).map(ref);
+ singleGroups=unique(current.length?current:planned(d)).filter(g=>allowed(weekday(d),g));
  inner[2]=1;go(2);
 }
 function pickSingle(g){
@@ -1084,27 +1227,22 @@ function singleView(){
  $('#plan').innerHTML=`<div class="card">
  <label>Datum tréninku<input type="date" min="1900-01-01" max="9999-12-31" value="${d}" onchange="if(this.value&&this.validity.valid)singleFor(this.value)"></label>
  <h2>${when(d)}</h2>
+ <div class="row"><small>Vyber partie</small><button class="soft" onclick="singleGroups=suggest(singleDate).filter(g=>allowed(weekday(singleDate),g));renderPlan()">Navrhnout partie</button></div>
  <div class="chips">${groups.map(g=>`<button class="${singleGroups.includes(g)?'on':''}" aria-pressed="${singleGroups.includes(g)}" ${allowed(weekday(d),g)?'':'disabled'} onclick="pickSingle('${g}')">${cap(g)}</button>`).join('')}</div>
  ${floor()&&weekday(d)<2?'<small>Úterní florbal · nohy až od středy.</small>':''}
  <button class="full primary" ${singleGroups.length?'':'disabled'} onclick="confirmSingle()">${assigned(d).length?'Aktualizovat den v Zápisu':'Potvrdit trénink do Zápisu'}</button>
- <small>Ostatní dny zůstanou beze změny.</small></div>
- ${singleGroups.map(g=>exercises(g,d)).join('')}`;
+ <small>Vyber si cviky pro každou partii. Do Zápisu se přenesou jen označené cviky.</small></div>
+ ${sequence(d,singleGroups)}${singleGroups.map(g=>exercises(g,d)).join('')}`;
 }
 function confirmSingle(){
  const d=singleDate,start=weekOf(d),w=db.weeks[start]||{kind:db.goal?.kind||0,focus:[],days:{}};
  if(!singleGroups.length||singleGroups.some(g=>!allowed(weekday(d),g)))return;
- const machines=db.machines.slice(),swaps={...db.swaps},ids=[];
- for(const g of singleGroups){
-  const pick=choice(g,d).pick;
-  if(!pick)continue;
-  const m=pick.idea?preset(pick.model):pick;
-  if(pick.idea)machines.push(m);
-  ids.push(m.id);swaps[d+'_'+g]=ref(m);
- }
- if(!ids.length)return;
+ const machines=db.machines.slice(),selections={...db.selections};
+ const ids=materialize(d,singleGroups,machines,selections);
+ if(!ids.length)return toast('Vyber alespoň jeden cvik.');
  const weeks={...db.weeks,[start]:{...w,days:{...w.days,[d]:ids}}};
- const visits={...db.visits,[d]:{groups:singleGroups.slice(),done:false}};
- if(save({...db,visits,machines,swaps,weeks})){
+ const visits={...db.visits,[d]:{groups:singleGroups.filter(g=>selections[d+'_'+g]?.length),done:false}};
+ if(save({...db,visits,machines,selections,weeks})){
   singleSwaps={};openLog(d);toast('Trénink uložen');
  }
 }
@@ -1114,6 +1252,13 @@ function planner(){
   view.insertAdjacentHTML('beforeend','<section id="plan"></section>');singleView();return;
  }
  view.insertAdjacentHTML('beforeend',`<section class="card">
+ <details><summary>Jak se řadí cviky</summary><p>Po zahřátí začni hlavními pohyby. Priorita rozhoduje mezi podobně náročnými cviky. Triceps přijde po tlacích, biceps po přítazích. Kondici při silovém cíli nech na konec nebo zvlášť. Protažení zařaď po cvičení.</p>
+ <p>Rozpis se řídí dostupnými dny. Tlaky spojují prsa, přední část ramen a triceps. Tahy zatěžují záda, zadní část ramen a biceps. Trénink celého těla a dělený trénink mohou při stejném objemu fungovat podobně. Rámec 3 × 10 je tvoje nastavení, nikoli jediná možnost pro sílu.</p>
+ <a class="source" target="_blank" rel="noopener" href="https://acsm.org/resistance-training-guidelines-update-2026/">ACSM · frekvence a cíle ↗</a>
+ <a class="source" target="_blank" rel="noopener" href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842">Mayo Clinic · technika a odpočinek ↗</a>
+ <a class="source" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/38595233/">Celé tělo a dělený trénink ↗</a>
+ <a class="source" href="https://pubmed.ncbi.nlm.nih.gov/32077380/" target="_blank" rel="noopener">Pořadí silových cviků ↗</a>
+ <a class="source" href="https://pubmed.ncbi.nlm.nih.gov/28917030/" target="_blank" rel="noopener">Síla a vytrvalost ↗</a></details>
  <label class="row switch"><span>Respektovat úterní florbal (nohy až po úterý)</span><input type="checkbox" role="switch" ${floor()?'checked':''} onchange="toggleFloor(this.checked)"></label>
  ${goalControls()}<div id="inputs"></div></section><section id="plan"></section>`);
  controls();renderPlan();
@@ -1146,7 +1291,7 @@ function generate(){
  if(!ds.length)return toast('Vyber alespoň jeden den v týdnu.');
  if(mode===2)for(const d of ds)if(chosen[d].length)locked[d]=chosen[d].slice();
  const goal={...goalDraft,focus:parseGoal(goalDraft.text).focus};
- const options=prioritize(optionsFor(ds,locked),ds,goal),schedule={slots:ds,options,locked,active:0};
+ const options=optionsFor(ds,locked,goal),schedule={slots:ds,options,locked,active:0};
  if(save({...db,goal,days:options[0].days,schedule})){
   slots=ds;pickedDays=true;chosen=savedChoices();expanded='';plannerRefresh();$('#plan').scrollIntoView();
  }
@@ -1160,10 +1305,10 @@ function selectTemplate(i){
 function templateView(){
  const s=db.schedule;
  if(!s)return '';
- return `<h2>Týdenní šablony</h2><p>Vyber šablonu a potvrď konkrétní týden. Změny plánu se do Zápisu přenesou až po potvrzení.</p>
+ return `<h2>Týdenní šablony</h2><p>Pevné dny zůstávají. Varianty mění pořadí a doporučené cviky. Ruční výběr cviků a samostatně uložené dny mají přednost. Změny plánu se do Zápisu přenesou až po potvrzení.</p>
  ${s.options.map((o,i)=>`<button class="variant ${s.active===i?'selected':''}" aria-pressed="${s.active===i}" onclick="selectTemplate(${i})">
  <span class="row"><strong>${o.name}</strong>${s.active===i?icon(7):''}</span>
- ${o.days.map((a,j)=>`<span class="pair"><b>${abbr[s.slots[j]]}</b>${list(a)}</span>`).join('')}</button>`).join('')}
+ ${o.days.map((a,j)=>`<span class="pair"><b>${abbr[s.slots[j]]}</b>${list(a)||'Volno'}</span>`).join('')}</button>`).join('')}
  ${s.options[s.active].note?`<div class="warn">${esc(s.options[s.active].note)}</div>`:''}`;
 }
 function regular(date){
@@ -1173,7 +1318,7 @@ function regular(date){
 function planned(date){
  const v=db.visits?.[date];
  const a=v?.groups??regular(date);
- if(v?.done)return a;
+
  const b=a.filter(g=>allowed(weekday(date),g));
  return a.length&&!b.length?['břicho']:b;
 }
@@ -1207,14 +1352,15 @@ function startLog(i,date){
 
 // Výběr pro konkrétní návštěvu. Uložené stroje mají přednost před návrhy.
 function candidates(g,date){
- const blocked=date&&floor()&&weekday(date)<2&&!timed(g);
+ if(date&&!allowed(weekday(date),g))return [];
+ const blocked=date&&floor()&&weekday(date)<2&&g!=='protažení';
  const own=db.machines.filter(m=>m.muscleGroup===g).sort(rank);
  const seen=new Set(),pool=[];
  function offer(m){
   const t=typeOf(m);
   if(t&&seen.has(t.i))return;
-  if(t)seen.add(t.i);
   if(blocked&&helpers(m).includes('nohy'))return;
+  if(t)seen.add(t.i);
   pool.push(m);
  }
  own.forEach(offer);
@@ -1226,60 +1372,193 @@ function candidates(g,date){
   items.sort((a,b)=>Number(workload.includes(target[b.i-42]))-Number(workload.includes(target[a.i-42])));
  }
  for(const t of items)if(!seen.has(t.i))offer({...preset(t.i),idea:true});
- return pool.sort((a,b)=>Number(risky(a))-Number(risky(b))||Number(!!a.idea)-Number(!!b.idea)||
- b.comfortRating-a.comfortRating||suitability(b,g)-suitability(a,g)||rank(a,b));
+ const gs=singleMode(date)?singleGroups:date?planned(date):[];
+ const adjacent=date?[plus(date,-1),plus(date,1)]:[];
+ const recent=unique(adjacent.flatMap(d=>[...assigned(d).map(i=>db.machines[i]),...db.machines.filter(m=>m.history.some(h=>logDay(h)===d))]));
+ const near=unique([...adjacent.flatMap(planned),...recent.flatMap(m=>[m.muscleGroup,...helpers(m)])]);
+ const score=m=>{
+  const id=modelOf(m),help=helpers(m);
+  let cost=help.filter(h=>near.includes(h)).length*6;
+  if(recent.some(x=>modelOf(x)===id))cost+=9;
+  if(g==='záda'&&gs.includes('biceps')&&id===29)cost-=1;
+  if(g==='ramena'&&gs.includes('záda')&&[36,48].includes(id))cost+=7;
+  if(g==='kardio'&&gs.some(h=>['záda','biceps'].includes(h))&&id===22)cost+=10;
+  if(g==='kardio'&&gs.includes('nohy')&&id!==50)cost+=18;
+  if(g==='kardio'){
+   if(floor()&&date&&weekday(date)<3&&id!==50)cost+=70;
+   if(help.some(h=>gs.includes(h)))cost+=5;
+   if(near.includes('nohy')&&help.includes('nohy'))cost+=12;
+  }
+  if(g==='nohy'&&[9,11].includes(id))cost+=2;
+  if(g==='nohy'&&id===38)cost-=1;
+  if(g==='ramena'&&gs.includes('prsa')&&id===16)cost+=16;
+  if(g==='záda'&&id===19&&gs.includes('nohy'))cost+=10;
+  if(g==='nohy'&&floor()&&date&&weekday(date)===2&&[6,37].includes(id))cost+=8;
+  if(g==='záda'&&near.includes('biceps')&&id===29)cost-=4;
+  if(!timed(g)&&phase(m)===0)cost-=db.goal?.kind===2?6:3;
+  if(db.goal?.kind===1&&db.goal.focus.includes(g)&&[2,4,30,34,35,8,39].includes(id))cost-=4;
+  if(db.goal?.kind===2&&[24,37,4,16].includes(id))cost-=2;
+  return cost-(m.idea?0:4)-m.comfortRating-suitability(m,g)*2;
+ };
+ return pool.sort((a,b)=>Number(risky(a))-Number(risky(b))||score(a)-score(b)||rank(a,b));
 }
 const ref=m=>m.idea?'t'+m.model:'m'+m.id;
-function choice(g,date){
- const pool=candidates(g,date);
- const id=(page===2&&inner[2]===1&&date===singleDate?singleSwaps[g]:null)??db.swaps?.[date+'_'+g];
- const pick=pool.find(m=>ref(m)===id)||pool[0];
- return {pick,best:pool[0],others:pool.filter(m=>m!==pick).slice(0,3)};
+const singleMode=d=>page===2&&inner[2]===1&&d===singleDate;
+const modelOf=m=>typeOf(m)?.i;
+function phase(m){
+ const g=m.muscleGroup;
+ if(g==='protažení')return 5;
+ if(g==='kardio')return 4;
+ if(g==='břicho')return 3;
+ if([0,2,3,4,5,6,16,24,25,27,28,37].includes(modelOf(m)))return 0;
+ return ['biceps','triceps'].includes(g)?2:1;
 }
-function swap(g,date,i){
- const {others}=choice(g,date),m=others[i];
+function ordered(ms){
+ const priority=m=>Number(db.goal?.focus.includes(m.muscleGroup));
+ const queue=ms.slice().sort((a,b)=>phase(a)-phase(b)||priority(b)-priority(a));
+ const out=[];
+ while(queue.length){
+  const last=out.at(-1),first=queue[0];
+  const i=last&&phase(first)<3?queue.findIndex(m=>phase(m)===phase(first)&&m.muscleGroup!==last.muscleGroup&&!helpers(m).includes(last.muscleGroup)&&!helpers(last).includes(m.muscleGroup)):0;
+  out.push(queue.splice(Math.max(0,i),1)[0]);
+ }
+ return out;
+}
+function choice(g,date){
+ const key=date+'_'+g,all=candidates(g,date);
+ const old=db.swaps?.[key];
+ const ids=singleMode(date)?singleSwaps[g]??[]:db.selections?.[key]??(old?[old]:null);
+ const selected=unique((ids||[]).map(id=>all.find(m=>ref(m)===id||'t'+modelOf(m)===id)).filter(Boolean));
+ // Nejprve různá provedení, až potom další úchopy stejného pohybu.
+ const families=[[0,24],[2,25],[3,27],[4,5,28],[6,37],[8,9],[14,15,33,47],[17,35],[12,13,30],[18,39]];
+ const seen=new Set(),first=[],rest=[];
+ for(const m of all){
+  const family=families.findIndex(ids=>ids.includes(modelOf(m)));
+  if(family>=0&&seen.has(family))rest.push(m);
+  else first.push(m);
+  seen.add(family);
+ }
+ const pool=[...first,...rest].sort((a,b)=>Number(risky(a))-Number(risky(b))).slice(0,5);
+ for(const m of selected)if(!pool.includes(m)){
+  let i=pool.length-1;while(i>=0&&selected.includes(pool[i]))i--;
+  if(i>=0)pool[i]=m;
+ }
+ const schedule=db.schedule;
+ const manualDay=singleMode(date)||!!(date&&schedule?.locked?.[weekday(date)]?.length);
+ const variant=(!singleMode(date)&&date&&schedule?.slots.includes(weekday(date)))?schedule.options[schedule.active].variant||0:0;
+ const safe=pool.filter(m=>!risky(m));
+ const gs=singleMode(date)?singleGroups:date?planned(date):[];
+ const afterSport=date&&floor()&&weekday(date)===2;
+ let lead=safe;
+ if(g==='prsa'||g==='záda'||g==='nohy'&&!afterSport){
+  const compound=safe.filter(m=>phase(m)===0);
+  if(compound.length)lead=compound;
+ }
+ if(g==='ramena'&&gs.includes('prsa'))lead=safe.filter(m=>modelOf(m)!==16);
+ if(g==='kardio'&&gs.includes('nohy'))lead=safe.filter(m=>!helpers(m).includes('nohy'));
+ if(g==='záda'&&date&&!variant&&weekDays(weekOf(date)).some(d=>d<date&&planned(d).includes(g))){
+  const earlier=weekDays(weekOf(date)).filter(d=>d<date&&planned(d).includes(g)).at(-1);
+  const previous=choice(g,earlier).selected;
+  const nextDirection=previous.some(m=>[4,5,28].includes(modelOf(m)))?[3,27]:[4,5,28];
+  const row=lead.find(m=>nextDirection.includes(modelOf(m)));
+  if(row)lead=[row,...lead.filter(m=>m!==row)];
+ }
+ const alternates=unique([...lead,...safe]).filter(m=>!(g==='ramena'&&gs.includes('prsa')&&modelOf(m)===16));
+ const primary=alternates[variant]||lead[0]||safe[0];
+ const recommended=primary?[primary]:[];
+ if(primary&&gs.filter(x=>!timed(x)).length<=3){
+  const id=modelOf(primary);
+  let complement=[];
+  if(g==='nohy'&&!afterSport&&[6,37].includes(id))complement=[8,9];
+  if(g==='záda'&&(!date||!weekDays(weekOf(date)).some(d=>d!==date&&planned(d).includes(g))))
+   complement=[3,27].includes(id)?[4,5,28]:[3,27];
+  if(g==='prsa'&&db.goal?.kind===1&&db.goal.focus.includes(g))complement=[1,26];
+  const second=safe.find(m=>complement.includes(modelOf(m)));
+  if(second&&second!==primary)recommended.push(second);
+ }
+ if(!manualDay&&ids==null)selected.push(...recommended);
+ return {pool,selected,recommended,pick:selected[0],others:pool.filter(m=>!selected.includes(m))};
+}
+function changePick(g,date,index,replace=-1){
+ const {pool,selected,recommended}=choice(g,date),m=pool[index];
+ if(index===-1)selected.splice(0,selected.length,...recommended);
+ else if(index===-2)selected.length=0;
+ else{
  if(!m)return;
- const key=date+'_'+g,el=document.getElementById(key);
- const top=el?.getBoundingClientRect().top;
- const toggles=Array.from(document.querySelectorAll?.('#plan details[open]')||[],e=>e.id);
- if(inner[2]===1)singleSwaps[g]=ref(m);
- else if(!save({...db,swaps:{...db.swaps,[key]:ref(m)}}))return;
+ const i=selected.indexOf(m);
+ if(replace>=0)selected[replace]=m;
+ else if(i>=0)selected.splice(i,1);
+ else selected.push(m);
+ }
+ const key=date+'_'+g,ids=selected.map(ref);
+ const top=document.getElementById(key)?.getBoundingClientRect().top;
+ const toggles=Array.from(document.querySelectorAll('#plan details[open]'),e=>e.id);
+ if(singleMode(date))singleSwaps[g]=ids;
+ else if(!save({...db,selections:{...db.selections,[key]:ids}}))return;
  expanded=date;renderPlan();
  for(const id of toggles){const e=document.getElementById(id);if(e)e.open=true}
  const n=document.getElementById(key);
  if(n&&top!=null)window.scrollBy(0,n.getBoundingClientRect().top-top);
 }
-function takeIdea(i,date){
- const m=preset(i),idx=db.machines.length;
- const next={...db,machines:[...db.machines,m],swaps:{...db.swaps,[date+'_'+m.muscleGroup]:ref(m)}};
- if(save(next)){if(inner[2]===1)singleSwaps[m.muscleGroup]=ref(m);filter='';expanded=date;renderPlan();toast('Cvik přidán do strojů')}
-}
 function exercises(g,date=''){
- const {pick:m,best,others}=choice(g,date);
- if(!m)return '';
- const goal=targetText(m);
- const reason=m!==best?'Tvoje výměna pro tento den.':m.idea?'Návrh z katalogu podle zvolené partie.':`Pohodlí ${m.comfortRating}/5 · ${m.lastTrainedDate?'naposledy '+dateText(m.lastTrainedDate):'zatím bez zápisu'}.`;
+ const {pool,selected,others,recommended}=choice(g,date);
  return `<article class="card exercise" id="${date}_${g}">
- <div class="tag">${cap(g)} · ${m===best?'Nejlepší volba':'Vlastní výběr'}</div>
- <div class="row lead">${thumb(m)}<div class="grow"><h3>${esc(m.name)}</h3>${badge(m)}</div></div>
- <small>${reason}</small>${!m.idea?metrics(m):''}
- ${db.goal?.focus.includes(g)?`<p class="accent">Priorita týdne · ${['Drž rovnoměrné tempo napříč sériemi.','Cvik zařaď jako první pro sledování objemu.','Porovnej váhu při stejném počtu opakování.'][db.goal.kind]}</p>`:''}
- ${risky(m)?'<div class="warn">Nízké hodnocení nebo zmínka o bolesti. Zvaž výměnu.</div>':''}
- <strong class="goal">${goal}</strong>${m.notes?'<p class="note">'+esc(m.notes)+'</p>':''}${info(m)}
- ${m.idea?`<button class="full soft" onclick="takeIdea(${m.model},'${date}')">＋ Přidat do katalogu</button>`:`<button class="full soft" onclick="startLog(${db.machines.indexOf(m)},'${date}')">${icon(4)} Zapsat výkon</button>`}
- <hr><small>Vyměnit jedním klepnutím</small>
- ${others.map((x,i)=>`<button class="alt" onclick="swap('${g}','${date}',${i})">${thumb(x)}<span class="grow">${x===best?'★ ':''}${risky(x)?'⚠ ':''}${esc(x.name)}<small>${labels[typeOf(x)?.i]||cap(g)}${x.idea?'':' · '+x.comfortRating+'/5'}</small></span><span class="accent">⇄</span></button>`).join('')}</article>`;
+ <div class="row"><h3>${cap(g)}</h3><span class="tag">Vybráno ${selected.length} / ${pool.length}</span></div>
+ <div class="pickTools"><button class="soft" ${recommended.length?'':'disabled'} onclick="changePick('${g}','${date}',-1)">Použít doporučení</button><button ${selected.length?'':'disabled'} onclick="changePick('${g}','${date}',-2)">Zrušit výběr</button></div>
+ ${g==='kardio'&&floor()&&date&&weekday(date)<2?'<small>Kvůli florbalu jen kardio bez zátěže nohou.</small>':''}
+ ${pool.map((m,i)=>`<button class="alt" aria-pressed="${selected.includes(m)}" onclick="changePick('${g}','${date}',${i})">${thumb(m)}<span class="grow">${recommended.includes(m)?'<span class="accent">Doporučeno na tento den</span>':''}${risky(m)?'⚠ ':''}${esc(m.name)}<small>${labels[modelOf(m)]||cap(g)} · ${targetText(m)}</small></span><b class="accent">${selected.includes(m)?'✓':'＋'}</b></button>`).join('')}
+ ${selected.map((m,i)=>`<details id="info${date}${g}${i}"><summary>${esc(m.name)} · technika</summary>
+ ${info(m)}${m.notes?'<p>'+esc(m.notes)+'</p>':''}${m.idea?`<button class="soft full" onclick="addType(${m.model})">Přidat do katalogu</button>`:metrics(m)+`<button class="soft full" onclick="startLog(${db.machines.indexOf(m)},'${date}')">Zapsat výkon</button>`}</details>
+ ${risky(m)?'<div class="warn">Nízké hodnocení nebo bolest v poznámce. Zvaž výměnu.</div>':''}
+ ${others.length?`<label>${esc(m.name)}<select onchange="changePick('${g}','${date}',+this.value,${i})"><option value="" disabled selected>Vyměnit za…</option>${others.map(x=>`<option value="${pool.indexOf(x)}">${esc(x.name)}</option>`).join('')}</select></label>`:''}`).join('')}</article>`;
 }
-
+function routine(date,gs){
+ return ordered(gs.flatMap(g=>choice(g,date).selected));
+}
+function sequence(date,gs){
+ const ms=routine(date,gs),notes=[];
+ if(!ms.length)return '<p>Označ cviky nebo použij doporučení u každé partie. Pořadí se sestaví automaticky.</p>';
+ const strength=ms.filter(m=>!timed(m.muscleGroup));
+ const prev=plus(date||localDate(),-1);
+ const previous=unique([...assigned(prev).map(i=>db.machines[i]),...db.machines.filter(m=>m.history.some(h=>logDay(h)===prev))]);
+ const loaded=previous.flatMap(m=>[m.muscleGroup,...helpers(m)]);
+ const shared=unique(strength.flatMap(m=>[m.muscleGroup,...helpers(m)]).filter(g=>loaded.includes(g)));
+ if(shared.length)notes.push('Zátěž z předchozího dne · '+shared.join(', ')+'. Pokud šlo o těžké série stejné partie, nech jí den volna.');
+ const repeats=[[0,2,24,25],[1,26],[4,5,28],[3,27],[6,37],[8,9],[17,35],[14,15,33,47],[12,13,30,32],[18,39]];
+ for(const ids of repeats){
+  const pair=ms.filter(m=>ids.includes(modelOf(m)));
+  if(pair.length>1)notes.push(pair.map(m=>esc(m.name)).join(' + ')+' mají podobný pohyb. Zvaž ponechat jen jeden.');
+ }
+ for(const g of unique(strength.map(m=>m.muscleGroup))){
+  const direct=strength.filter(m=>m.muscleGroup===g).length;
+  const help=strength.filter(m=>helpers(m).includes(g));
+  if(help.length)notes.push(cap(g)+' · zapojení také u cviku '+esc(help[0].name)+'. Hlídej únavu před doplňky.');
+  if(direct>2)notes.push(cap(g)+' · '+direct*3+' přímých sérií. Při poklesu techniky uber doplňky.');
+ }
+ if(floor()&&weekday(date)===2&&ms.some(m=>m.muscleGroup==='nohy'||helpers(m).includes('nohy')))notes.push('Den po florbalu. Při těžkých nohách přesuň zátěž na později.');
+ if(strength.length&&ms.some(m=>m.muscleGroup==='kardio'))notes.push(floor()&&weekday(date)<2?'Kvůli florbalu jen lehké tempo bez intervalů.':'Po silové části drž lehké tempo. Náročné intervaly odděl od silového tréninku.');
+ return `<h3>Pořadí po zahřátí</h3><p>Začni 5–10 minutami lehkého pohybu. ${strength.length?'Před hlavním cvikem zkus lehkou sérii. Při záběru vydechuj, při návratu se nadechuj. Pokud nezvládáš čisté opakování, uber váhu.':''}</p>${pairing(ms)}<ol>${ms.map(m=>`<li>${esc(m.name)} · ${targetText(m)}</li>`).join('')}</ol>${notes.length?'<div class="warn">'+notes.join('<br>')+'</div>':''}`;
+}
+function materialize(date,gs,machines,selections){
+ const ms=routine(date,gs).map(p=>{
+  if(!p.idea)return p;
+  let m=machines.find(x=>modelOf(x)===p.model);
+  if(!m){m=preset(p.model);machines.push(m)}
+  return m;
+ });
+ for(const g of gs)selections[date+'_'+g]=ms.filter(m=>m.muscleGroup===g).map(ref);
+ return unique(ms.map(m=>m.id));
+}
 function dailyLoad(date){
  const plan=planned(date);
  const actual=db.machines.filter(m=>m.history.some(h=>logDay(h)===date));
- const machines=plan.map(g=>choice(g,date).pick).filter(Boolean).concat(actual).filter(m=>m.muscleGroup!=='protažení');
- const main=unique([...plan,...actual.map(m=>m.muscleGroup)]);
+ const machines=unique(routine(date,plan).concat(actual)).filter(m=>m.muscleGroup!=='protažení');
+ const main=unique([...plan.filter(g=>choice(g,date).selected.length),...actual.map(m=>m.muscleGroup)]);
  const sport=floor()&&weekday(date)===1;
  const direct=unique([...main.filter(g=>!timed(g)),...(sport?['nohy']:[])]);
  const indirect=unique(machines.flatMap(helpers)).filter(g=>!direct.includes(g)&&!timed(g));
- return {main,sport,direct,indirect,all:[...direct,...indirect]};
+ const weight=g=>Math.max(1,machines.filter(m=>m.muscleGroup===g).length)*2+machines.filter(m=>helpers(m).includes(g)).length;
+ return {main,sport,direct,indirect,all:[...direct,...indirect],weight};
 }
 const stretches={
  'prsa':'Hrudník · předloktí opři o rám dveří, jemně se otoč od paže.',
@@ -1295,7 +1574,7 @@ function recovery(dates){
  const priority={};
  const rows=dates.map((date,i)=>{
   const l=loads[i+2],one=loads[i+1].all,two=loads[i].all;
-  for(const g of l.all)priority[g]=(priority[g]||0)+(l.direct.includes(g)?2:1);
+  for(const g of l.all)priority[g]=(priority[g]||0)+(l.direct.includes(g)?l.weight(g):1);
   const overlap=l.all.filter(g=>one.includes(g)||two.includes(g));
   return `<div class="recovery"><strong>${when(date)}</strong>
    <p>${[...(l.sport?['Florbal (nohy)']:[]),...l.main.map(cap)].join(' · ')||'Volno'}</p>
@@ -1323,7 +1602,7 @@ function dayCard(date){
  <summary><span><small>${done?'✓ Hotovo · ':''}${when(date)}${now.sport?' · florbal':''}${db.visits?.[date]&&!done?' · vlastní':''}</small>${list(a)}</span></summary>
  <div class="grid"><button onclick="singleFor('${date}')">Upravit den</button>${assigned(date).length?`<button class="soft" onclick="openLog('${date}')">Zápis</button>`:''}</div>
  ${shared.length?`<div class="warn">Včerejší zátěž se opakuje · ${shared.join(', ')}. Při únavě zvaž o sérii méně.</div>`:''}
- ${a.map(g=>exercises(g,date)).join('')}</details>`;
+ ${sequence(date,a)}${a.map(g=>exercises(g,date)).join('')}</details>`;
 }
 function renderPlan(){
  if(inner[2]===1)return singleView();
@@ -1336,7 +1615,7 @@ function renderPlan(){
  <div class="row range"><button class="round" aria-label="Předchozí týden" onclick="shiftWeek(-1)">‹</button><button onclick="shiftWeek(${-weekShift})">${stamp(start)} – ${stamp(dates[6])}</button><button class="round" aria-label="Další týden" onclick="shiftWeek(1)">›</button></div>
  ${any?weeklyBrief(dates):''}
  ${recovery(dates)}
- ${any?'<h2>Tréninky</h2><p>Rozbal den a klepnutím na alternativu vyměň cvik pro dané datum. Přednost mají tvoje pohodlné stroje s delší pauzou. Váha je orientační (82,5 % PR). Datum výkonu můžeš upravit při zápisu.</p>':''}
+ ${any?'<h2>Tréninky</h2><p>Klepnutím vyber nebo odeber libovolný počet cviků. Nevybrané zůstanou v nabídce pro výměnu. Váhu přizpůsob technice a únavě. Datum výkonu můžeš upravit při zápisu.</p>':''}
  ${dates.map(dayCard).join('')}
  ${any?'<button class="full primary" onclick="confirmWeek()">Potvrdit týden do Zápisu</button>':''}`;
 }
@@ -1360,7 +1639,6 @@ function comparison(cur,prev){
  if(!prev)return diff?'Nový objem · +'+fmt(cur)+' kg':'Stejné · 0 kg';
  return (diff>0?'↑ +':diff<0?'↓ ':'')+fmt(diff)+' kg ('+(diff>0?'+':'')+fmt(diff/prev*100)+' %)';
 }
-
 function chartPoints(logs,key,metric){
  const values=new Map();
  for(const h of logs){
@@ -1381,7 +1659,7 @@ const chartDay=date=>Date.parse(date+'T00:00:00Z')/864e5;
 const chartMonth=date=>Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;
 const chartMonthLabel=date=>date.slice(5,7)+'/'+date.slice(0,4);
 const chartAxis=v=>v<10000?fmt(v):v.toLocaleString('cs-CZ',{notation:'compact',maximumFractionDigits:1});
-function progressChart({title,unit,points,position=chartDay,label=stamp,bounds,bars=false}){
+function axisChart({title,unit,points,position=chartDay,label=stamp,bounds,bars=false}){
  const left=51,right=341,top=14,bottom=121;
  const max=points.reduce((high,[,value])=>Math.max(high,value),0);
  const step=10**Math.floor(Math.log10(max/2||1));
@@ -1409,7 +1687,49 @@ function progressChart({title,unit,points,position=chartDay,label=stamp,bounds,b
 }
 function machineChart(m){
  const metric=m.muscleGroup==='kardio'?'minutes':m.muscleGroup==='protažení'?'seconds':'max';
- return progressChart({title:metric==='max'?'Nejvyšší váha za den':'Celková doba za den',unit:metric==='max'?'kg':metric==='minutes'?'min':'s',points:chartPoints(m.history,date=>date,metric)});
+ return axisChart({title:metric==='max'?'Nejvyšší váha za den':'Celková doba za den',unit:metric==='max'?'kg':metric==='minutes'?'min':'s',points:chartPoints(m.history,date=>date,metric)});
+}
+function progressChart(logs,metric='volume',start='',n=0){
+ const [title,unit]={
+  volume:['Denní objem','kg'],pr:['Nejvyšší váha za den','kg'],
+  minutes:['Kardio za den','min'],seconds:['Protažení za den','s']
+ }[metric];
+ const values=new Map();
+ for(const h of logs){
+  const day=logDay(h),old=values.get(day)||0;
+  if(metric==='pr'||metric==='volume'){
+   if(!rounds(h).length)continue;
+   const s=stats([h]);
+   values.set(day,metric==='pr'?Math.max(old,s.pr):old+s.volume);
+  }else if(h[metric])values.set(day,old+h[metric]);
+ }
+ if(!values.size)return '<small>'+title+' · zatím bez údajů</small>';
+ const dates=n?Array.from({length:n},(_,i)=>plus(start,i)):[...values.keys()].sort();
+ const points=dates.map(d=>values.get(d)||0),peak=points.reduce((a,b)=>Math.max(a,b),0);
+ const line=metric==='pr',width=300/dates.length;
+ const x=i=>line?(dates.length===1?160:10+300*i/(dates.length-1)):10+width*(i+.5);
+ const y=v=>109-v*82/(peak||1);
+ const label=i=>dateText(dates[i])+' · '+fmt(points[i])+' '+unit;
+ const marks=points.map((v,i)=>{
+  const attrs=line?'cx="'+x(i)+'" cy="'+y(v)+'" r="'+(dates.length>50?1.6:3.6)+'"':
+   'x="'+(x(i)-width*.38)+'" y="'+y(v)+'" width="'+width*.76+'" height="'+(109-y(v))+'" rx="'+Math.min(3,width/4)+'"';
+  const tag=line?'circle':'rect';
+  return '<'+tag+' '+attrs+'><title>'+label(i)+'</title></'+tag+'>';
+ }).join('');
+ const last=dates.length-1;
+ return `<div class="plot"><div class="row"><b>${title}</b><small>Max. ${fmt(peak)} ${unit}</small></div>
+ <svg role="img" aria-label="${title} v ${unit}" viewBox="0 0 320 124" fill="var(--a)">
+ <path d="M8 27H312M8 68H312M8 109H312" stroke="var(--line)"/>
+ ${line?`<polyline fill="none" stroke="var(--a)" stroke-width="2.5" points="${points.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`:''}
+ ${marks}</svg>
+ <div class="row"><small>${dateText(dates[0])}</small><small>${last?dateText(dates[last]):''}</small></div>
+ <details><summary>${n?'Po dnech':'Po dnech se zápisem'} · ${unit}</summary><div style="max-height:210px;overflow:auto">${dates.map((d,i)=>'<small>'+label(i)+'</small>').reverse().join('')}</div></details></div>`;
+}
+function charts(logs,start,n){
+ return ['volume','minutes','seconds'].filter(k=>k==='volume'||logs.some(h=>h[k])).map(k=>progressChart(logs,k,start,n)).join('');
+}
+function updateClock(){
+ $('#today').textContent=new Date().toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 }
 function report(logs,start,end,prior,n){
  const current=periodRows(logs,start,end),previous=periodRows(logs,prior,start);
@@ -1426,7 +1746,7 @@ function report(logs,start,end,prior,n){
   return `<div class="recovery"><div class="row"><b>${esc(m.name)}</b><span class="${trend==='Zlepšil'?'up':trend==='Zhoršil'?'down':'accent'}">${trend}</span></div>
   <small>${y.count?fmt(y.volume)+' kg':'—'} → ${x.count?fmt(x.volume)+' kg':'—'}</small></div>`;
  }).join('');
- return header+progressChart({title:'Denní objem',unit:'kg',points:chartPoints(current,date=>date,'volume'),bounds:[start,plus(end,-1)],bars:true})+'<h3>Objem podle strojů</h3><p>Předchozích '+n+' dní → posledních '+n+' dní</p>'+(lines||'<small>Zatím bez silových sérií.</small>')+'</section>';
+ return header+charts(current,start,n)+'<h3>Objem podle strojů</h3><p>Předchozích '+n+' dní → posledních '+n+' dní</p>'+(lines||'<small>Zatím bez silových sérií.</small>')+'</section>';
 }
 function rolling(n,today=localDate()){
  const start=plus(today,1-n),end=plus(today,1);
@@ -1437,7 +1757,7 @@ function machineList(){
  <p>PR je nejvyšší zapsaná váha. Průměr počítám z jednotlivých sérií.</p>
  ${db.machines.map((m,i)=>`<article class="card"><div class="row">${thumb(m)}<div class="grow"><small>${cap(m.muscleGroup)}</small><h3>${esc(m.name)}</h3>${badge(m)}</div>
  <button class="round" onclick="edit(${i})" aria-label="Upravit stroj">${icon(5)}</button></div>
- ${metrics(m)}<details><summary>Graf progresu a podrobnosti</summary>${machineChart(m)}${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
+ ${metrics(m)}<details><summary>Progres a podrobnosti</summary>${machineChart(m)}${timed(m.muscleGroup)?'':progressChart(m.history)}${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
  <button class="full" onclick="record(${i})">＋ Zapsat výkon</button></article>`).join('')||'<p>Přidej první stroj z katalogu nebo potvrď trénink v Plánovači.</p>'}`;
 }
 function dataPage(){
@@ -1454,10 +1774,10 @@ function dataPage(){
  <section class="card next"><div class="tag">Celkem zvednuto</div><h2>${fmt(a.volume)} kg</h2>
  <div class="grid stats"><div><strong>${sessions(logs)}</strong><small>Tréninky</small></div><div><strong>${db.machines.length}</strong><small>Stroje</small></div><div><strong>${a.count}</strong><small>Série</small></div></div>
  <small>Kardio · ${fmt(logs.reduce((s,h)=>s+(h.minutes||0),0))} min &nbsp; Protažení · ${fmt(logs.reduce((s,h)=>s+(h.seconds||0),0))} s</small></section>
- <section class="card">${progressChart({title:'Objem za měsíc',unit:'kg',points:chartPoints(logs,date=>date.slice(0,7),'volume'),position:chartMonth,label:chartMonthLabel,bars:true})}</section>
  <p>Jeden den s výkonem se počítá jako jeden trénink. Objem je součet kg × opakování.</p>
 
- <h2>Zálohy</h2>
+  <section class="card">${axisChart({title:'Objem za měsíc',unit:'kg',points:chartPoints(logs,date=>date.slice(0,7),'volume'),position:chartMonth,label:chartMonthLabel,bars:true})}</section>
+${charts(logs)}<h2>Zálohy</h2>
  <p>Záloha obsahuje stroje, vlastní fotky, zápisy, rozvrh i jednotlivé návštěvy. Data zůstávají v tomto prohlížeči. Před vymazáním dat webu nebo změnou zařízení si stáhni zálohu.</p>
  <button class="full primary" onclick="download()">${icon(8)} Exportovat zálohu (JSON)</button>
  <button class="full" onclick="$('#file').click()">${icon(9)} Importovat zálohu (JSON)</button>
@@ -1507,16 +1827,17 @@ function demo(){
 }
 go(1);
 function refreshDate(){
+ updateClock();
  const today=localDate();
  if(today===lastToday||modal.open)return;
  lastToday=today;
  if(page===1&&!inner[1])openLog(today);
  else if(page===3)go(3);
- else $('#today').textContent=when(today);
+ else updateClock();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()});
 window.addEventListener('pageshow',refreshDate);
-setInterval(refreshDate,60000);
+setInterval(refreshDate,10000);
 </script>
 </body>
 </html>
