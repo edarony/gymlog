@@ -968,14 +968,28 @@ function task(i,d){
  <label class="tick"><input type="checkbox" ${h?'checked':''} aria-label="Odcvičeno · ${esc(m.name)}" onchange="this.checked=${!!h};record(${i},'${d}',${j})"></label>
  <button class="taskMain" onclick="record(${i},'${d}',${j})">${thumb(m)}
  <span class="grow"><strong>${esc(m.name)}</strong><small>${h?performanceText(h):targetText(m)}</small>${metrics(m)}</span></button>
- ${h?`<button class="round" aria-label="Opravit výkon" onclick="record(${i},'${d}',${j})">${icon(5)}</button>`:`<button class="round exchange" title="Vyměnit cvik" aria-label="Vyměnit cvik" onclick="exchange(${i},'${d}')">⇄</button>`}</div>`;
+ ${h?`<button class="round" aria-label="Opravit výkon" onclick="record(${i},'${d}',${j})">${icon(5)}</button>`:`<button class="round exchange" title="Vyměnit cvik nebo odebrat" aria-label="Vyměnit cvik nebo odebrat" onclick="exchange(${i},'${d}')">⇄</button>`}</div>`;
 }
 function exchange(i,d){
  const m=db.machines[i],options=candidates(m.muscleGroup,d).filter(x=>!assigned(d).includes(db.machines.indexOf(x))&&(!typeOf(m)||typeOf(x)!==typeOf(m)));
- modal.innerHTML=`<div class="row"><h2>Vyměnit cvik</h2>${closeBtn()}</div><p>${when(d)} · ${esc(m.name)}</p>
+ modal.innerHTML=`<div class="row"><h2>Vyměnit cvik nebo odebrat</h2>${closeBtn()}</div><p>${when(d)} · ${esc(m.name)}</p>
+ <button class="full danger" onclick="removeTask(${i},'${d}')">Odebrat z tohoto dne</button>
  ${options.map(x=>`<button class="alt">${thumb(x)}<span class="grow">${esc(x.name)}<small>${labels[typeOf(x)?.i]||cap(x.muscleGroup)}${risky(x)?' · ⚠':''}</small></span><span class="accent">⇄</span></button>`).join('')||'<p>Žádná další varianta pro tuto partii.</p>'}`;
  modal.querySelectorAll('.alt').forEach((b,k)=>b.onclick=()=>replaceTask(i,d,options[k]));
  modal.showModal();modal.scrollTop=0;
+}
+function removeTask(i,d){
+ const start=weekOf(d),w=db.weeks[start],m=db.machines[i];
+ if(!w||!assigned(d).includes(i)||doneIndex(i,d)>=0)return;
+ if(!confirm('Odebrat „'+m.name+'“ z tréninku '+when(d)+'? Historie zůstane zachovaná.'))return;
+ const days={...w.days,[d]:w.days[d].filter(id=>id!==m.id)};
+ if(!days[d].length)delete days[d];
+ const remaining=assigned(d).filter(j=>j!==i).map(j=>db.machines[j]);
+ const key=d+'_'+m.muscleGroup;
+ const selections={...db.selections,[key]:remaining.filter(x=>x.muscleGroup===m.muscleGroup).map(ref)};
+ if(!save({...db,selections,weeks:{...db.weeks,[start]:{...w,days}}}))return;
+ if(singleDate===d)singleSwaps[m.muscleGroup]=selections[key];
+ modal.close();openLog(d);toast('Cvik odebrán z tréninku');
 }
 function replaceTask(i,d,pick){
  const start=weekOf(d),w=db.weeks[start],machines=db.machines.slice();
@@ -1013,7 +1027,7 @@ function logForm(){
  <progress value="${done}" max="${total}"></progress><small>${week.focus.length?list(week.focus)+' · ':''}${done===total?'Týden splněn':'Tečka označuje den s potvrzeným tréninkem.'}</small></div>`:''}
  <section class="workday"><div class="row"><h3>${d===today?'Dnes · ':''}${when(d)}</h3><span class="tag">${items.length?(dayDone(d)?'✓ Hotovo':listForDay(d)):''}</span></div>
  ${items.length?items.map(i=>task(i,d)).join(''):'<p class="noDay">Na tento den nemáš potvrzený trénink.</p>'}</section>
- ${items.length?'<p>Zaškrtni odcvičený cvik nebo ho vyměň pomocí ⇄.</p>':`<button class="full primary" onclick="quickStart('${d}')">Naplánovat trénink</button>`}
+ ${items.length?'<p>Zaškrtni odcvičený cvik nebo ho pomocí ⇄ vyměň či odeber.</p>':`<button class="full primary" onclick="quickStart('${d}')">Naplánovat trénink</button>`}
  ${!total?'<button class="full" onclick="planFromLog()">Sestavit celý týden</button>':''}`);
 }
 function listForDay(d){return assigned(d).filter(i=>doneIndex(i,d)>=0).length+' / '+assigned(d).length}
