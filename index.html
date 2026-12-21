@@ -192,6 +192,14 @@ input[type=date]{-webkit-appearance:none;min-width:0}
 #view>.card>.metrics{font-size:15px;margin-top:12px}
 #view>.card>.metrics b{color:var(--a)}
 @media(max-width:360px){.subtabs button{font-size:13px}}
+
+.chart{margin:14px 0 0}
+.chart figcaption{font-size:14px;font-weight:650}
+.chart svg{display:block;width:100%;height:auto;margin:5px 0 2px}
+.chart svg text{fill:var(--muted);font-size:12px}
+.chart .guide{stroke:var(--line)}
+.chart .plot-bar,.chart .plot-dot{fill:var(--a)}
+.chart .plot-line{stroke:var(--a);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -1352,6 +1360,57 @@ function comparison(cur,prev){
  if(!prev)return diff?'Nový objem · +'+fmt(cur)+' kg':'Stejné · 0 kg';
  return (diff>0?'↑ +':diff<0?'↓ ':'')+fmt(diff)+' kg ('+(diff>0?'+':'')+fmt(diff/prev*100)+' %)';
 }
+
+function chartPoints(logs,key,metric){
+ const values=new Map();
+ for(const h of logs){
+  const date=logDay(h);
+  if(!date)continue;
+  const day=key(date),sets=rounds(h);
+  let value;
+  if(metric==='max')value=sets.length?sets.reduce((max,s)=>Math.max(max,s.weightKg),0):null;
+  else if(metric==='volume')value=sets.length?sets.reduce((sum,s)=>sum+s.weightKg*s.reps,0):null;
+  else value=h[metric];
+  if(!Number.isFinite(value)||value<0)continue;
+  const previous=values.get(day)||0;
+  values.set(day,metric==='max'?Math.max(previous,value):previous+value);
+ }
+ return [...values].sort(([a],[b])=>a.localeCompare(b));
+}
+const chartDay=date=>Date.parse(date+'T00:00:00Z')/864e5;
+const chartMonth=date=>Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;
+const chartMonthLabel=date=>date.slice(5,7)+'/'+date.slice(0,4);
+const chartAxis=v=>v<10000?fmt(v):v.toLocaleString('cs-CZ',{notation:'compact',maximumFractionDigits:1});
+function progressChart({title,unit,points,position=chartDay,label=stamp,bounds,bars=false}){
+ const left=51,right=341,top=14,bottom=121;
+ const max=points.reduce((high,[,value])=>Math.max(high,value),0);
+ const step=10**Math.floor(Math.log10(max/2||1));
+ const scale=Math.max(2*step,Math.ceil(max/(2*step))*2*step);
+ const y=value=>bottom-(bottom-top)*value/scale;
+ const first=bounds?.[0]||points[0]?.[0],last=bounds?.[1]||points.at(-1)?.[0];
+ const start=position(first||'2000-01-01'),end=position(last||'2000-01-01');
+ const pad=bars ? 0.5 : 0;
+ const x=value=>end===start?(left+right)/2:left+(right-left)*(position(value)-start+pad)/(end-start+2*pad);
+ const grid=[0,scale/2,scale].map(value=>`<path class="guide" d="M${left} ${y(value)}H${right}"/><text x="44" y="${y(value)+4}" text-anchor="end">${chartAxis(value)}</text>`).join('');
+ const ticks=[...new Set([first,last].filter(Boolean))].map((date,i,list)=>{
+  const at=list.length===1?(left+right)/2:i===0?left:right;
+  return `<text x="${at}" y="144" text-anchor="${list.length===1?'middle':i===0?'start':'end'}">${label(date)}</text>`;
+ }).join('');
+ const width=Math.min(24,(right-left)/Math.max(1,end-start+1)*.7);
+ const marks=points.map(([date,value],i)=>{
+  const tip=`<title>${label(date)}: ${fmt(value)} ${unit}</title>`;
+  if(bars)return `<rect class="plot-bar" x="${x(date)-width/2}" y="${Math.min(bottom-1,y(value))}" width="${width}" height="${Math.max(1,bottom-y(value))}" rx="1">${tip}</rect>`;
+  return points.length>120&&i!==points.length-1?'':`<circle class="plot-dot" cx="${x(date)}" cy="${y(value)}" r="3.3">${tip}</circle>`;
+ }).join('');
+ const path=!bars&&points.length>1?`<polyline class="plot-line" points="${points.map(([date,value])=>x(date).toFixed(2)+','+y(value).toFixed(2)).join(' ')}"/>`:'';
+ const latest=points.at(-1);
+ const summary=latest?`Poslední údaj: ${label(latest[0])} · ${fmt(latest[1])} ${unit}`:'Zatím bez zápisů. Graf se vyplní po prvním výkonu.';
+ return `<figure class="chart"><figcaption>${title} (${unit})</figcaption><svg viewBox="0 0 360 154" role="img" aria-label="${esc(title+': '+summary)}">${grid}${ticks}${path}${marks}</svg><small>${summary}</small></figure>`;
+}
+function machineChart(m){
+ const metric=m.muscleGroup==='kardio'?'minutes':m.muscleGroup==='protažení'?'seconds':'max';
+ return progressChart({title:metric==='max'?'Nejvyšší váha za den':'Celková doba za den',unit:metric==='max'?'kg':metric==='minutes'?'min':'s',points:chartPoints(m.history,date=>date,metric)});
+}
 function report(logs,start,end,prior,n){
  const current=periodRows(logs,start,end),previous=periodRows(logs,prior,start);
  const a=stats(current),b=stats(previous);
@@ -1367,7 +1426,7 @@ function report(logs,start,end,prior,n){
   return `<div class="recovery"><div class="row"><b>${esc(m.name)}</b><span class="${trend==='Zlepšil'?'up':trend==='Zhoršil'?'down':'accent'}">${trend}</span></div>
   <small>${y.count?fmt(y.volume)+' kg':'—'} → ${x.count?fmt(x.volume)+' kg':'—'}</small></div>`;
  }).join('');
- return header+'<h3>Objem podle strojů</h3><p>Předchozích '+n+' dní → posledních '+n+' dní</p>'+(lines||'<small>Zatím bez silových sérií.</small>')+'</section>';
+ return header+progressChart({title:'Denní objem',unit:'kg',points:chartPoints(current,date=>date,'volume'),bounds:[start,plus(end,-1)],bars:true})+'<h3>Objem podle strojů</h3><p>Předchozích '+n+' dní → posledních '+n+' dní</p>'+(lines||'<small>Zatím bez silových sérií.</small>')+'</section>';
 }
 function rolling(n,today=localDate()){
  const start=plus(today,1-n),end=plus(today,1);
@@ -1378,7 +1437,7 @@ function machineList(){
  <p>PR je nejvyšší zapsaná váha. Průměr počítám z jednotlivých sérií.</p>
  ${db.machines.map((m,i)=>`<article class="card"><div class="row">${thumb(m)}<div class="grow"><small>${cap(m.muscleGroup)}</small><h3>${esc(m.name)}</h3>${badge(m)}</div>
  <button class="round" onclick="edit(${i})" aria-label="Upravit stroj">${icon(5)}</button></div>
- ${metrics(m)}<details><summary>Podrobnosti</summary>${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
+ ${metrics(m)}<details><summary>Graf progresu a podrobnosti</summary>${machineChart(m)}${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
  <button class="full" onclick="record(${i})">＋ Zapsat výkon</button></article>`).join('')||'<p>Přidej první stroj z katalogu nebo potvrď trénink v Plánovači.</p>'}`;
 }
 function dataPage(){
@@ -1395,6 +1454,7 @@ function dataPage(){
  <section class="card next"><div class="tag">Celkem zvednuto</div><h2>${fmt(a.volume)} kg</h2>
  <div class="grid stats"><div><strong>${sessions(logs)}</strong><small>Tréninky</small></div><div><strong>${db.machines.length}</strong><small>Stroje</small></div><div><strong>${a.count}</strong><small>Série</small></div></div>
  <small>Kardio · ${fmt(logs.reduce((s,h)=>s+(h.minutes||0),0))} min &nbsp; Protažení · ${fmt(logs.reduce((s,h)=>s+(h.seconds||0),0))} s</small></section>
+ <section class="card">${progressChart({title:'Objem za měsíc',unit:'kg',points:chartPoints(logs,date=>date.slice(0,7),'volume'),position:chartMonth,label:chartMonthLabel,bars:true})}</section>
  <p>Jeden den s výkonem se počítá jako jeden trénink. Objem je součet kg × opakování.</p>
 
  <h2>Zálohy</h2>
