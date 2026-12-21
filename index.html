@@ -208,6 +208,12 @@ input[type=date]{-webkit-appearance:none;min-width:0}
 .chart .plot-bar,.chart .plot-dot{fill:var(--a)}
 .chart .plot-line{stroke:var(--a);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .exercise .alt .accent{display:block;font-size:12px}.exercise .pickTools{display:flex;gap:8px;margin:10px 0}.pickTools button{font-size:13px;flex:1;padding:7px}
+.dayConfirm{position:fixed;z-index:3;bottom:calc(78px + var(--safe));left:50%;transform:translateX(-50%);width:min(724px,calc(100% - 28px));background:#15151e;padding:8px;border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 24px #0008}
+.dayConfirm button{margin:0;min-height:48px}
+.dayConfirm button:disabled{opacity:1;background:#343343;color:#dddbe9}
+#plan:has(.dayConfirm){padding-bottom:85px}
+#toast{z-index:5}
+.setRow.bodyReps{grid-template-columns:28px 1fr}
 </style>
 </head>
 <body>
@@ -223,7 +229,10 @@ input[type=date]{-webkit-appearance:none;min-width:0}
 const modal=document.querySelector('#modal');
 const $=s=>modal.querySelector(s)||document.querySelector(s), view=$('#view');
 modal.onclose=()=>{if(!modal.open)modal.replaceChildren()};
-const groups=['prsa','záda','biceps','triceps','ramena','nohy','břicho','kardio','protažení'];
+const groups=['prsa','záda','biceps','triceps','ramena','nohy','břicho','kardio','protažení','core'];
+// Číselné indexy v katalogu zůstávají stejné i pro starší zálohy.
+const plannerGroups=[...groups.slice(0,7),'core','kardio','protažení'];
+const fullBody=['prsa','záda','nohy','core'];
 const tabs=['Zápis','Plánovač','Data'];
 const paths=[
 'M3 14l7 7M5 11l8 8M11 5l8 8M14 3l7 7M9 15l6-6M5 19l-2 2M19 5l2-2',
@@ -320,13 +329,22 @@ const types=[
  ['Triceps na kladce – V tyč',3,[],'Triceps','Předloktí','Lokty drž u těla a stlačuj lomenou tyč bez švihu.',/triceps.*v tyc/],
  ['Obrácený peck deck',4,[1],'Zadní delty','Mezilopatkové svaly','Opři hrudník a rozpaž bez zvedání ramen.',/obraceny peck/],
  ['Rotace trupu na stroji',6,[],'Šikmé břišní svaly','Stabilizátory trupu','Otáčej se pomalu v pohodlném rozsahu. Procvič obě strany.',/rotace trupu/],
- ['Ruční ergometr',7,[4,2,3],'Vytrvalost horní části těla','Ramena a paže','Vsedě otáčej klikami plynule. Nohy nech v klidu.',/rucni ergometr/]
+ ['Ruční ergometr',7,[4,2,3],'Vytrvalost horní části těla','Ramena a paže','Vsedě otáčej klikami plynule. Nohy nech v klidu.',/rucni ergometr/],
+ ['Dead bug',9,[6],'Hluboké břišní svaly','Ohybače kyčlí','Střídavý pohyb končetin učí udržet trup stabilní proti prohnutí.',/dead ?bug|mrtvy brouk/],
+ ['Bird dog',9,[6,1],'Stabilizátory páteře','Zádové svaly a hýždě','V opoře na čtyřech držíš pánev vodorovně při pohybu protilehlé paže a nohy.',/bird ?dog/],
+ ['Plank na předloktích',9,[6,4],'Břišní stěna a stabilizátory trupu','Ramena a hýždě','Výdrž v přímé linii trénuje odolnost proti prohnutí.',/plank|prkno/],
+ ['Boční plank',9,[6,4],'Šikmé břišní svaly','Rameno a stabilizátory pánve','Boční opora trénuje stabilitu proti úklonu.',/bocni plank|side plank/],
+ ['Zvedání kolen na žebřinách',9,[6,4,1],'Břišní svaly a ohybače kyčlí','Úchop, ramena a záda','Vis vyžaduje pevný úchop. Po náročných přítazích dej přednost cviku na zemi.',/zebriny|zebrinach|visu/],
+ ['Zkracovačka na podložce',9,[6],'Přímý břišní sval','Šikmé břišní svaly','Krátký pohyb hrudníku směrem k pánvi bez zatížení úchopu.',/zkracov/],
+ ['Hýžďový most',5,[9],'Hýždě a zadní strana stehen','Střed těla','Zvedání pánve ze země doplňuje pohyby zaměřené na kolena.',/hyzdovy most|glute bridge/]
 ].map(([name,g,s,main,help,why,re],i)=>({name,g:groups[g],s:s.map(j=>groups[j]),main,help,why,re,i}));
 const labels=[
  'Vodorovný tlak','Butterfly','Šikmý tlak','Horní · široká tyč','Přítah vsedě','T-osa','Šikmý tlak nohama','Extenze kolen','Ohyb vsedě','Ohyb vleže','Roznožení','Snožení','Zdvih s oporou','Scott · EZ osa','Horní · lano','Horní · rovná tyč','Tlak nad hlavu','Upažení','Ohyb trupu','Lavice 45°','Chůze / běh','Šlapání','Veslování','Eliptický krok',
- 'Rovná lavice · osa','Šikmá lavice · činky','Střed · 2 madla','Horní · V-adaptér','Dolní · trojúhelník','Horní · lano','Dolní · rovná osa','Dolní · lano','Jednoručky','Horní · madlo','Dolní · lano','Dolní · madlo','Ve výši očí · lano','Vedená osa','Výpony vestoje','Horní · lano','Střed · madlo','Opěrky loktů','Rám dveří','Lavice','Stoj s oporou','Stěna','Paže v ohnutí','Horní · V tyč','Opora hrudníku','Rotace vsedě','Ruční kliky'
+ 'Rovná lavice · osa','Šikmá lavice · činky','Střed · 2 madla','Horní · V-adaptér','Dolní · trojúhelník','Horní · lano','Dolní · rovná osa','Dolní · lano','Jednoručky','Horní · madlo','Dolní · lano','Dolní · madlo','Ve výši očí · lano','Vedená osa','Výpony vestoje','Horní · lano','Střed · madlo','Opěrky loktů','Rám dveří','Lavice','Stoj s oporou','Stěna','Paže v ohnutí','Horní · V tyč','Opora hrudníku','Rotace vsedě','Ruční kliky','Podložka · vleže','Podložka · na čtyřech','Podložka · výdrž','Podložka · na boku','Žebřiny · vis','Podložka · vleže','Podložka · most'
 ];
 const timed=g=>g==='kardio'||g==='protažení';
+const hold=m=>[53,54].includes(typeOf(m)?.i);
+const ownWeight=m=>[51,52,55,56,57].includes(typeOf(m)?.i);
 const clock=h=>h?.seconds?h.seconds+' s':h?.minutes?h.minutes+' min':'—';
 const badge=m=>`<span class="adapter">${labels[typeOf(m)?.i]||cap(m.muscleGroup)}</span>`;
 function httpsUrl(value){
@@ -355,7 +373,8 @@ const basics=[
  ['Svaly dolních končetin','Stabilizátory pánve','Práce nohou doplňuje trénink horní poloviny těla.'],
  ['Břišní svaly','Hluboké stabilizátory','Trénuje kontrolu polohy trupu.'],
  ['Vytrvalost','Svaly nohou a středu těla','Délka aktivity pomáhá dávkovat vytrvalostní zátěž.'],
- ['Rozsah pohybu','Okolní měkké tkáně','Plynule drž mírný tah bez bolesti.']
+ ['Rozsah pohybu','Okolní měkké tkáně','Plynule drž mírný tah bez bolesti.'],
+ ['Střed těla','Stabilizátory pánve a páteře','Udrž trup stabilní a plynule dýchej.']
 ];
 function helpers(m){
  const t=typeOf(m);
@@ -388,6 +407,13 @@ function cue(m){
   [[37],'Nastav bezpečnostní dorazy. Drž celé chodidlo na podložce a veď kolena ve směru špiček.'],
   [[38],'Zvedej a spouštěj paty bez odrazu. Kotníky nevykláněj do stran.'],
   [[40,49],'Pánev stabilizuj a nepomáhej si švihem. Procvič obě strany stejným počtem opakování.'],
+  [[51],'Lehni na záda, ruce vzhůru a kolena nad kyčle. S výdechem pomalu spouštěj opačnou ruku a nohu. Zastav před prohnutím beder a vystřídej strany.'],
+  [[52],'Dlaně pod ramena, kolena pod kyčle. Natáhni protilehlou paži a nohu do linie trupu. Bez otočení pánve se vrať a vystřídej strany.'],
+  [[53],'Lokty pod ramena. Opři se o předloktí a špičky nebo kolena. Udrž rovnou linii, klidně dýchej a skonči, jakmile se bedra začnou propadat.'],
+  [[54],'Na boku opři loket pod ramenem. Zvedni pánev, neotáčej hrudník a vystřídej strany. Pro lehčí variantu se opři o pokrčená kolena. Zapiš součet času obou stran.'],
+  [[55],'Na pevných žebřinách se zavěs zády k příčkám s jistým úchopem. Bez švihu přibliž pokrčená kolena k hrudníku, lehce podsaď pánev. Pomalu spusť. Při nejistém úchopu nebo bolesti ramen zvol dead bug.'],
+  [[56],'Vleže pokrč kolena a opři chodidla. S výdechem lehce zvedni hlavu a lopatky. Netahej za krk a pomalu se vrať.'],
+  [[57],'Vleže pokrč kolena a nech chodidla na zemi. Zvedni pánev do linie ramen a kolen bez záklonu v bedrech a kontrolovaně ji polož.'],
   [[41],'Zvedej kolena bez rozhoupání. Pomalu je spusť, ramena netlač k uším.']
  ];
  if(m.muscleGroup==='protažení')return 'Drž mírný tah bez bolesti a pružení. Dýchej plynule a vystřídej strany.';
@@ -397,9 +423,10 @@ function trainingSummary(dates){
  const days=dates.map(d=>routine(d,planned(d)).filter(m=>!timed(m.muscleGroup)));
  const rows=groups.filter(g=>!timed(g)).map(g=>{
   const main=days.map(ms=>ms.filter(m=>m.muscleGroup===g).length);
+  const holds=days.flat().filter(m=>m.muscleGroup===g&&hold(m)).length;
   const support=days.filter(ms=>ms.some(m=>helpers(m).includes(g))).length;
   const count=days.filter((ms,i)=>main[i]||ms.some(m=>helpers(m).includes(g))).length;
-  return `<div class="recovery"><b>${cap(g)} · ${main.reduce((a,b)=>a+b,0)*3} přímých sérií</b>
+  return `<div class="recovery"><b>${cap(g)} · ${(main.reduce((a,b)=>a+b,0)-holds)*3} přímých sérií${holds?' · výdrže '+holds:''}</b>
    <small>Přímo · ${main.filter(Boolean).length} dní · Pomocně · ${support} dní</small>
    ${count<2?'<small class="accent">'+(count?'Jen jeden den zátěže':'Bez zátěže')+'</small>':''}</div>`;
  }).join('');
@@ -485,7 +512,14 @@ function drawing(i){
  [high+'M42 44H70M71 17V50','M55 63L71 50L87 63'],
  ['M18 82H102M55 79V16M28 22H90M29 22V47M90 22V47','M43 69H74M60 35V58M29 39V51M90 39V51'],
  ['M18 82H102M60 80V64M31 49V22H89V49','M39 62H81M31 32V48M89 32V48M42 12Q60 3 78 12L70 14'],
- ['M12 82H108M36 81V60M80 82V34a14 14 0 1 1 1 0','M20 59H51M20 59V30M64 30H73L87 14H97']
+ ['M12 82H108M36 81V60M80 82V34a14 14 0 1 1 1 0','M20 59H51M20 59V30M64 30H73L87 14H97'],
+ ['M7 79H113M27 63a7 7 0 1 1-14 0a7 7 0 1 1 14 0M36 67L36 26M61 68V42H88','M30 68H61L104 59M36 66L10 38'],
+ ['M5 78H115M35 32a7 7 0 1 1-14 0a7 7 0 1 1 14 0M40 40V74M70 40V73H93','M8 40H69L109 37'],
+ ['M6 78H114M29 40a7 7 0 1 1-14 0a7 7 0 1 1 14 0M34 46V73H13M101 68L98 74','M33 45L68 57L102 68'],
+ ['M5 79H114M34 31a7 7 0 1 1-14 0a7 7 0 1 1 14 0M36 42V74H13M36 42L66 18','M35 42L68 54L106 73'],
+ ['M22 8V90M62 8V90M22 14H62M22 28H62M22 42H62M22 56H62M22 70H62M22 84H62M65 34a6 6 0 1 1-12 0a6 6 0 1 1 12 0','M45 14L67 44V66L91 48L103 69'],
+ ['M6 79H114M30 47a7 7 0 1 1-14 0a7 7 0 1 1 14 0M32 57L62 47M62 72L84 42L103 72','M30 56Q48 74 64 72'],
+ ['M6 79H114M26 66a7 7 0 1 1-14 0a7 7 0 1 1 14 0M28 72H60M80 36L100 73','M28 71L57 52L80 36']
 
 
  ][i]||['M22 61L49 34M69 54L98 25M36 77L78 35M17 52L45 80M73 13L102 41','M30 46L52 68M65 25L90 50'];
@@ -768,7 +802,12 @@ function recalc(m){
  const newest=m.history.reduce((d,h)=>logDay(h)>d?logDay(h):d,'');
  return {...m,maxWeightKg:s.pr,bestReps:s.best,lastTrainedDate:newest?new Date(newest+'T12:00:00').toISOString():null};
 }
+function bestReps(logs){
+ return logs.reduce((a,h)=>rounds(h).reduce((b,x)=>Math.max(b,x.reps),a),0);
+}
 function metrics(m){
+ if(ownWeight(m))return '<small>Nejvíc opakování v sérii · '+(bestReps(m.history)||'—')+'</small>';
+ if(hold(m))return '<small>Nejdelší výdrž · '+(m.history.reduce((a,h)=>Math.max(a,h.seconds||0),0)||'—')+' s</small>';
  if(timed(m.muscleGroup))return `<small>Naposledy · ${clock(m.history.at(-1))}</small>`;
  const a=stats(m.history);
  return `<div class="metrics">PR <b>${a.count?fmt(a.pr)+' kg':'—'}</b> · Průměr <b>${a.count?fmt(a.avg)+' kg':'—'}</b></div>`;
@@ -776,7 +815,7 @@ function metrics(m){
 function allLogs(){
  return db.machines.flatMap((m,i)=>m.history.map((h,j)=>({...h,i,j,name:m.name,group:m.muscleGroup}))).sort((a,b)=>logDay(b).localeCompare(logDay(a))||Date.parse(b.date)-Date.parse(a.date));
 }
-const performanceText=h=>rounds(h).length?rounds(h).map(x=>fmt(x.weightKg)+' kg × '+x.reps).join(' · '):clock(h);
+const performanceText=h=>rounds(h).length?rounds(h).map(x=>x.weightKg?fmt(x.weightKg)+' kg × '+x.reps:x.reps+' opak.').join(' · '):clock(h);
 const weekOf=d=>plus(d,-weekday(d));
 const weekDays=start=>weekdays.map((_,i)=>plus(start,i));
 const machineIndex=id=>db.machines.findIndex(m=>m.id===id);
@@ -852,9 +891,12 @@ function planFromLog(){
 }
 
 function targetText(m){
+ if(hold(m))return modelOf(m)===54?'15 s na stranu':'20 s';
+ if([51,52].includes(modelOf(m)))return '3 × 10 střídavě';
  return m.muscleGroup==='protažení'?'30 s na stranu':m.muscleGroup==='kardio'?'15 min':'3 × 10';
 }
-function setRow(n,w='',r=10){
+function setRow(n,w='',r=10,body=false){
+ if(body)return `<div class="setRow bodyReps"><b>${n}</b><input type="hidden" value="0"><input type="number" min="1" max="10000" required aria-label="Opakování série ${n}" value="${r}"></div>`;
  return `<div class="setRow"><b>${n}</b><input required inputmode="decimal" aria-label="Váha série ${n} v kg" placeholder="kg" value="${esc(w)}" pattern="[0-9]+([.,][0-9]{1,2})?" title="Váha v kg, nejvýše dvě desetinná místa"><input type="number" inputmode="numeric" min="1" max="10000" required aria-label="Opakování série ${n}" value="${r}"></div>`;
 }
 function changeSets(delta){
@@ -862,7 +904,7 @@ function changeSets(delta){
  if(delta<0&&n>1)el.lastElementChild.remove();
  if(delta>0){
   const [w,r]=el.lastElementChild.querySelectorAll('input');
-  el.insertAdjacentHTML('beforeend',setRow(n+1,w.value,r.value));
+  el.insertAdjacentHTML('beforeend',setRow(n+1,w.value,r.value,w.type==='hidden'));
  }
  $('#minus').disabled=el.children.length===1;
 }
@@ -875,8 +917,9 @@ function readSets(rows){
 }
 function record(i,d='',j=-1){
  const m=db.machines[i],old=m.history[j],last=old||m.history.at(-1),stretch=m.muscleGroup==='protažení';
- const isTime=old?!rounds(old).length:timed(m.muscleGroup);
- const unit=old?.seconds?'seconds':old?.minutes?'minutes':stretch?'seconds':'minutes';
+ const body=ownWeight(m)&&!rounds(old).some(x=>x.weightKg);
+ const isTime=old?!rounds(old).length:timed(m.muscleGroup)||hold(m);
+ const unit=old?.seconds?'seconds':old?.minutes?'minutes':stretch||hold(m)?'seconds':'minutes';
  const today=localDate(),day=old?logDay(old):d&&d<=today?d:today;
  const values=old?rounds(old):Array.from({length:3},(_,k)=>({weightKg:rounds(last)[k]?.weightKg??'',reps:10}));
  modal.innerHTML=`<form id="session"><div class="row"><h2>${esc(m.name)}</h2>${closeBtn()}</div>
@@ -884,9 +927,9 @@ function record(i,d='',j=-1){
  ${d?`<p>V plánu · ${when(d)}</p>`:''}
  <details><summary>Jak cvik provést</summary>${info(m)}</details>
  <label>Datum výkonu<input type="date" id="actualDate" value="${day}" max="${today}" required></label>
- ${isTime?field(unit,unit==='seconds'?'Délka (s)':'Délka (min)',last?.[unit]??(unit==='seconds'?30:15)):
- `<div class="setRow headings"><span>#</span><span>Váha (kg)</span><span>Opakování</span></div>
- <div id="sets">${values.map((x,k)=>setRow(k+1,x.weightKg,x.reps)).join('')}</div>
+ ${isTime?field(unit,unit==='seconds'?(modelOf(m)===54?'Obě strany celkem (s)':'Délka (s)'):'Délka (min)',last?.[unit]??(modelOf(m)===53?20:unit==='seconds'?30:15)):
+ `<div class="setRow headings ${body?'bodyReps':''}"><span>#</span>${body?'':'<span>Váha (kg)</span>'}<span>Opakování</span></div>
+ <div id="sets">${values.map((x,k)=>setRow(k+1,x.weightKg,x.reps,body)).join('')}</div>
  <div class="grid editSets"><button type="button" id="minus" ${values.length===1?'disabled':''} onclick="changeSets(-1)">− Odebrat</button><button type="button" onclick="changeSets(1)">＋ Série</button></div>`}
  <label>Jak mi to šlo<textarea id="feel" rows="2" placeholder="Např. poslední série s rezervou">${esc(old?.feel||'')}</textarea></label>
  <label>Hodnocení výkonu · 1–5</label><div class="stars ratingInput"></div>
@@ -914,14 +957,15 @@ function commitLog(i,j,h){
  const d=h?.planDay||m.history[j]?.planDay||(h&&logDay(h));
  if(page!==1||inner[1]||!d){inner[1]=1;go(1,i)}
  else openLog(d);
- const pr=updated.maxWeightKg>m.maxWeightKg;
- $('#result').innerHTML=`<div class="success">${pr?'🏆 NOVÉ PR! · '+fmt(updated.maxWeightKg)+' kg':!h?'Výkon smazán':rounds(h).length?'✓ Objem · '+fmt(stats([h]).volume)+' kg':'✓ Výkon uložen'}</div>`;
+ const best=logs=>hold(m)?logs.reduce((a,x)=>Math.max(a,x.seconds||0),0):ownWeight(m)?bestReps(logs):stats(logs).pr;
+ const pr=best(history)>best(m.history);
+ $('#result').innerHTML=`<div class="success">${pr?'🏆 NOVÉ PR! · '+fmt(best(history))+(hold(m)?' s':ownWeight(m)?' opak.':' kg'):!h?'Výkon smazán':ownWeight(m)?'✓ '+performanceText(h):rounds(h).length?'✓ Objem · '+fmt(stats([h]).volume)+' kg':'✓ Výkon uložen'}</div>`;
 }
 
-const patterns=[/^(prs[aoeium]|prsn|hrud|chest)/,/^(zad(a|um|y|ech)?$|zadov|latiss|back$)/,/^(bicak|bicep|bic$)/,/^(tricak|tricep|tric$)/,/^(ramen|delt)/,/^(noh|noz|kvadri|quadr|hamstr|steh|lyt|hyzd)/,/^(brich|bris|abs$|core$)/,/^(cardio|kardio|beh|rotoped|elip|ellip)/,/^(protah|protaz|strec|stretch)/];
+const patterns=[/^(prs[aoeium]|prsn|hrud|chest)/,/^(zad(a|um|y|ech)?$|zadov|latiss|back$)/,/^(bicak|bicep|bic$)/,/^(tricak|tricep|tric$)/,/^(ramen|delt)/,/^(noh|noz|kvadri|quadr|hamstr|steh|lyt|hyzd)/,/^(brich|bris|abs$)/,/^(cardio|kardio|beh|rotoped|elip|ellip)/,/^(protah|protaz|strec|stretch)/,/^(core|stred|stredu|plank)$/];
 function parsePlan(s){
  return norm(s).split(/[,;.!?\n]+|\b(?:potom|pote|pak(?:\s+jeste)?|dalsi\s+den|zitra|pozitri|nasledne|den\s*\d+)\b/).map(part=>{
-  const found=new Set();
+  const found=new Set(/\b(cele telo|celeho tela|full ?body)\b/.test(part)?fullBody:[]);
   for(const word of part.split(/[^a-z]+/)){
    if(/^(ruce|rukou|paze|pazi)$/.test(word)){found.add('biceps');found.add('triceps');continue}
    const i=patterns.findIndex(r=>r.test(word));if(i>=0)found.add(groups[i]);
@@ -1042,7 +1086,7 @@ function optionsFor(ds,locked={},goal=db.goal||{focus:[],kind:0}){
     const bottom=legPairs.sort((a,b)=>legCost(a)-legCost(b))[0]||low.sort((a,b)=>legCost([a,a])-legCost([b,b])).slice(0,1);
     bottom.forEach(i=>days[i].push('nohy'));
     const core=unique([...bottom,...top]).sort((a,b)=>days[a].length-days[b].length);
-    if(core.length)days[core[0]].push('břicho');
+    if(core.length)days[core[0]].push('core');
     for(const i of usable)if(!days[i].length){
      if(!days.flat().includes('kardio')&&(!floor()||ds[i]>2))days[i].push('kardio');
      else days[i].push('protažení');
@@ -1199,13 +1243,23 @@ function confirmWeek(){
  }
 }
 
+function bodyChip(gs,d,single=false){
+ const block=fullBody.filter(g=>allowed(d,g));
+ const on=block.every(g=>gs.includes(g));
+ return `<button aria-pressed="${on}" class="${on?'on':''}" onclick="toggleBody(${d},${single})">${block.length===4?'Celé tělo':'Vršek + core'}</button>`;
+}
+function toggleBody(d,single){
+ const gs=single?singleGroups:chosen[d],block=fullBody.filter(g=>allowed(d,g));
+ const result=block.every(g=>gs.includes(g))?gs.filter(g=>!block.includes(g)):unique([...gs,...block]);
+ if(single){singleGroups=result;renderPlan()}else{chosen[d]=result;controls()}
+}
 function controls(){
  $('#inputs').innerHTML=`<div class="weekdays">${abbr.map((a,i)=>`<button aria-pressed="${slots.includes(i)}" class="${slots.includes(i)?'on':''}" onclick="slotToggle(${i})">${a}</button>`).join('')}</div>
  <div class="seg">${['Týden','Text','Partie'].map((t,i)=>`<button class="${mode===i?'on':''}" onclick="mode=${i};controls()">${t}</button>`).join('')}</div>
  ${mode===0?'<p>Vyber dny, kdy máš čas. Pro každý vybraný den dostaneš trénink ve třech variantách týdne.</p>':mode===1?
  `<label>Kdy nebo co chceš cvičit?<textarea rows="3" oninput="draft=this.value" placeholder="Tento týden půjdu pondělí, středa, pátek, sobota.">${esc(draft)}</textarea></label>
  <p>Názvy dnů v textu mají přednost. Můžeš napsat i „Po záda a prsa, St nohy“ nebo „bicák a tricák, pak záda“. Bez názvů dnů se partie přiřadí postupně k výběru nahoře.</p>`:
- slots.map(d=>`<h3>${weekdays[d]}</h3><div class="chips">${groups.map(g=>`<button class="${chosen[d].includes(g)?'on':''}" aria-pressed="${chosen[d].includes(g)}" onclick="toggleDay(${d},'${g}')">${cap(g)}</button>`).join('')}</div>`).join('')+'<p>Prázdné dny doplním podle výchozího pořadí.</p>'}
+ slots.map(d=>`<h3>${weekdays[d]}</h3><div class="chips">${plannerGroups.map(g=>`<button class="${chosen[d].includes(g)?'on':''}" aria-pressed="${chosen[d].includes(g)}" onclick="toggleDay(${d},'${g}')">${cap(g)}</button>`).join('')}${bodyChip(chosen[d],d)}</div>`).join('')+'<p>Prázdné dny doplním podle výchozího pořadí.</p>'}
  <button class="primary full" onclick="generate()">Sestavit týden</button>`;
 }
 let singleDate='',singleGroups=[],singleSwaps={};
@@ -1224,15 +1278,16 @@ function pickSingle(g){
 function singleView(){
  const d=singleDate;
  singleGroups=singleGroups.filter(g=>allowed(weekday(d),g));
+ const count=routine(d,singleGroups).length;
  $('#plan').innerHTML=`<div class="card">
  <label>Datum tréninku<input type="date" min="1900-01-01" max="9999-12-31" value="${d}" onchange="if(this.value&&this.validity.valid)singleFor(this.value)"></label>
  <h2>${when(d)}</h2>
  <div class="row"><small>Vyber partie</small><button class="soft" onclick="singleGroups=suggest(singleDate).filter(g=>allowed(weekday(singleDate),g));renderPlan()">Navrhnout partie</button></div>
- <div class="chips">${groups.map(g=>`<button class="${singleGroups.includes(g)?'on':''}" aria-pressed="${singleGroups.includes(g)}" ${allowed(weekday(d),g)?'':'disabled'} onclick="pickSingle('${g}')">${cap(g)}</button>`).join('')}</div>
+ <div class="chips">${plannerGroups.map(g=>`<button class="${singleGroups.includes(g)?'on':''}" aria-pressed="${singleGroups.includes(g)}" ${allowed(weekday(d),g)?'':'disabled'} onclick="pickSingle('${g}')">${cap(g)}</button>`).join('')}${bodyChip(singleGroups,weekday(d),true)}</div>
  ${floor()&&weekday(d)<2?'<small>Úterní florbal · nohy až od středy.</small>':''}
- <button class="full primary" ${singleGroups.length?'':'disabled'} onclick="confirmSingle()">${assigned(d).length?'Aktualizovat den v Zápisu':'Potvrdit trénink do Zápisu'}</button>
  <small>Vyber si cviky pro každou partii. Do Zápisu se přenesou jen označené cviky.</small></div>
- ${sequence(d,singleGroups)}${singleGroups.map(g=>exercises(g,d)).join('')}`;
+ ${sequence(d,singleGroups)}${singleGroups.map(g=>exercises(g,d)).join('')}
+ <div class="dayConfirm"><button class="full primary" ${count?'':'disabled'} onclick="confirmSingle()">${count?(assigned(d).length?'Uložit změny do Zápisu':'Potvrdit den do Zápisu')+' · '+count:singleGroups.length?'Vyber alespoň jeden cvik':'Vyber partii a cviky'}</button></div>`;
 }
 function confirmSingle(){
  const d=singleDate,start=weekOf(d),w=db.weeks[start]||{kind:db.goal?.kind||0,focus:[],days:{}};
@@ -1243,7 +1298,7 @@ function confirmSingle(){
  const weeks={...db.weeks,[start]:{...w,days:{...w.days,[d]:ids}}};
  const visits={...db.visits,[d]:{groups:singleGroups.filter(g=>selections[d+'_'+g]?.length),done:false}};
  if(save({...db,visits,machines,selections,weeks})){
-  singleSwaps={};openLog(d);toast('Trénink uložen');
+  openLog(d);toast('Trénink uložen');
  }
 }
 function planner(){
@@ -1254,6 +1309,9 @@ function planner(){
  view.insertAdjacentHTML('beforeend',`<section class="card">
  <details><summary>Jak se řadí cviky</summary><p>Po zahřátí začni hlavními pohyby. Priorita rozhoduje mezi podobně náročnými cviky. Triceps přijde po tlacích, biceps po přítazích. Kondici při silovém cíli nech na konec nebo zvlášť. Protažení zařaď po cvičení.</p>
  <p>Rozpis se řídí dostupnými dny. Tlaky spojují prsa, přední část ramen a triceps. Tahy zatěžují záda, zadní část ramen a biceps. Trénink celého těla a dělený trénink mohou při stejném objemu fungovat podobně. Rámec 3 × 10 je tvoje nastavení, nikoli jediná možnost pro sílu.</p>
+ <p>Core stabilizuje páteř a pánev. Náročné výdrže nech po hlavních silových cvicích, aby únava trupu neomezila techniku. Při unaveném úchopu zvol podložku místo visu.</p>
+ <a class="source" target="_blank" rel="noopener" href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851">Mayo Clinic · cviky na střed těla ↗</a>
+ <a class="source" target="_blank" rel="noopener" href="https://www.health.harvard.edu/exercise-and-fitness/bird-dog-exercise-for-your-core-how-to-do-it-safely">Harvard Health · bird dog ↗</a>
  <a class="source" target="_blank" rel="noopener" href="https://acsm.org/resistance-training-guidelines-update-2026/">ACSM · frekvence a cíle ↗</a>
  <a class="source" target="_blank" rel="noopener" href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842">Mayo Clinic · technika a odpočinek ↗</a>
  <a class="source" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/38595233/">Celé tělo a dělený trénink ↗</a>
@@ -1359,7 +1417,7 @@ function candidates(g,date){
  function offer(m){
   const t=typeOf(m);
   if(t&&seen.has(t.i))return;
-  if(blocked&&helpers(m).includes('nohy'))return;
+  if(blocked&&(helpers(m).includes('nohy')||t?.i===55))return;
   if(t)seen.add(t.i);
   pool.push(m);
  }
@@ -1379,6 +1437,13 @@ function candidates(g,date){
  const score=m=>{
   const id=modelOf(m),help=helpers(m);
   let cost=help.filter(h=>near.includes(h)).length*6;
+  if(g==='core'){
+   if(id===56)cost+=15;
+   if([53,54,55].includes(id)&&gs.some(h=>['ramena','prsa','záda'].includes(h)))cost+=9;
+   if(id===55&&(gs.includes('záda')||near.includes('záda')))cost+=20;
+   if(id===56&&gs.includes('břicho'))cost+=20;
+  }
+  if(g==='nohy'&&id===57)cost-=1.5;
   if(recent.some(x=>modelOf(x)===id))cost+=9;
   if(g==='záda'&&gs.includes('biceps')&&id===29)cost-=1;
   if(g==='ramena'&&gs.includes('záda')&&[36,48].includes(id))cost+=7;
@@ -1409,7 +1474,7 @@ function phase(m){
  const g=m.muscleGroup;
  if(g==='protažení')return 5;
  if(g==='kardio')return 4;
- if(g==='břicho')return 3;
+ if(g==='břicho'||g==='core')return 3;
  if([0,2,3,4,5,6,16,24,25,27,28,37].includes(modelOf(m)))return 0;
  return ['biceps','triceps'].includes(g)?2:1;
 }
@@ -1472,6 +1537,7 @@ function choice(g,date){
   if(g==='nohy'&&!afterSport&&[6,37].includes(id))complement=[8,9];
   if(g==='záda'&&(!date||!weekDays(weekOf(date)).some(d=>d!==date&&planned(d).includes(g))))
    complement=[3,27].includes(id)?[4,5,28]:[3,27];
+  if(g==='core'&&gs.length===1)complement=[51,52].includes(id)?[54]:[51,52];
   if(g==='prsa'&&db.goal?.kind===1&&db.goal.focus.includes(g))complement=[1,26];
   const second=safe.find(m=>complement.includes(modelOf(m)));
   if(second&&second!==primary)recommended.push(second);
@@ -1501,16 +1567,17 @@ function changePick(g,date,index,replace=-1){
  if(n&&top!=null)window.scrollBy(0,n.getBoundingClientRect().top-top);
 }
 function exercises(g,date=''){
- const {pool,selected,others,recommended}=choice(g,date);
+ const {pool,selected,recommended}=choice(g,date);
  return `<article class="card exercise" id="${date}_${g}">
  <div class="row"><h3>${cap(g)}</h3><span class="tag">Vybráno ${selected.length} / ${pool.length}</span></div>
+ ${g==='core'?'<small>Střed těla · stabilita páteře a pánve. Začni na podložce a po celou dobu plynule dýchej.</small>':''}
  <div class="pickTools"><button class="soft" ${recommended.length?'':'disabled'} onclick="changePick('${g}','${date}',-1)">Použít doporučení</button><button ${selected.length?'':'disabled'} onclick="changePick('${g}','${date}',-2)">Zrušit výběr</button></div>
  ${g==='kardio'&&floor()&&date&&weekday(date)<2?'<small>Kvůli florbalu jen kardio bez zátěže nohou.</small>':''}
  ${pool.map((m,i)=>`<button class="alt" aria-pressed="${selected.includes(m)}" onclick="changePick('${g}','${date}',${i})">${thumb(m)}<span class="grow">${recommended.includes(m)?'<span class="accent">Doporučeno na tento den</span>':''}${risky(m)?'⚠ ':''}${esc(m.name)}<small>${labels[modelOf(m)]||cap(g)} · ${targetText(m)}</small></span><b class="accent">${selected.includes(m)?'✓':'＋'}</b></button>`).join('')}
  ${selected.map((m,i)=>`<details id="info${date}${g}${i}"><summary>${esc(m.name)} · technika</summary>
  ${info(m)}${m.notes?'<p>'+esc(m.notes)+'</p>':''}${m.idea?`<button class="soft full" onclick="addType(${m.model})">Přidat do katalogu</button>`:metrics(m)+`<button class="soft full" onclick="startLog(${db.machines.indexOf(m)},'${date}')">Zapsat výkon</button>`}</details>
- ${risky(m)?'<div class="warn">Nízké hodnocení nebo bolest v poznámce. Zvaž výměnu.</div>':''}
- ${others.length?`<label>${esc(m.name)}<select onchange="changePick('${g}','${date}',+this.value,${i})"><option value="" disabled selected>Vyměnit za…</option>${others.map(x=>`<option value="${pool.indexOf(x)}">${esc(x.name)}</option>`).join('')}</select></label>`:''}`).join('')}</article>`;
+ ${risky(m)?'<div class="warn">Nízké hodnocení nebo bolest v poznámce. Zvaž jiný cvik.</div>':''}
+`).join('')}</article>`;
 }
 function routine(date,gs){
  return ordered(gs.flatMap(g=>choice(g,date).selected));
@@ -1524,7 +1591,9 @@ function sequence(date,gs){
  const loaded=previous.flatMap(m=>[m.muscleGroup,...helpers(m)]);
  const shared=unique(strength.flatMap(m=>[m.muscleGroup,...helpers(m)]).filter(g=>loaded.includes(g)));
  if(shared.length)notes.push('Zátěž z předchozího dne · '+shared.join(', ')+'. Pokud šlo o těžké série stejné partie, nech jí den volna.');
- const repeats=[[0,2,24,25],[1,26],[4,5,28],[3,27],[6,37],[8,9],[17,35],[14,15,33,47],[12,13,30,32],[18,39]];
+ if(gs.includes('core')&&gs.includes('břicho'))notes.push('Core a břicho se překrývají. Ke zkracovačkám zkus stabilizační cvik místo dalšího ohýbání trupu.');
+ if(ms.some(m=>modelOf(m)===55)&&gs.includes('záda'))notes.push('Po přítazích může být úchop unavený. Pokud nevydržíš bezpečně ve visu, vyber cvik na zemi.');
+ const repeats=[[41,55],[0,2,24,25],[1,26],[4,5,28],[3,27],[6,37],[8,9],[17,35],[14,15,33,47],[12,13,30,32],[18,39]];
  for(const ids of repeats){
   const pair=ms.filter(m=>ids.includes(modelOf(m)));
   if(pair.length>1)notes.push(pair.map(m=>esc(m.name)).join(' + ')+' mají podobný pohyb. Zvaž ponechat jen jeden.');
@@ -1567,6 +1636,7 @@ const stretches={
  'nohy':'Stehna a lýtka · přitáhni patu k hýždi s oporou, potom protáhni lýtko u zdi.',
  'biceps':'Biceps · s otevřenou dlaní jemně narovnej paži za tělem.',
  'triceps':'Triceps · pokrč paži nad hlavou a lehce přidrž loket.',
+ 'core':'Trup · v pozici na čtyřech pomalu vystřídej mírné vyhrbení zad a návrat do neutrální polohy.',
  'břicho':'Boky trupu · ve stoje se vzpaženou rukou udělej malý úklon.'
 };
 function recovery(dates){
@@ -1615,7 +1685,7 @@ function renderPlan(){
  <div class="row range"><button class="round" aria-label="Předchozí týden" onclick="shiftWeek(-1)">‹</button><button onclick="shiftWeek(${-weekShift})">${stamp(start)} – ${stamp(dates[6])}</button><button class="round" aria-label="Další týden" onclick="shiftWeek(1)">›</button></div>
  ${any?weeklyBrief(dates):''}
  ${recovery(dates)}
- ${any?'<h2>Tréninky</h2><p>Klepnutím vyber nebo odeber libovolný počet cviků. Nevybrané zůstanou v nabídce pro výměnu. Váhu přizpůsob technice a únavě. Datum výkonu můžeš upravit při zápisu.</p>':''}
+ ${any?'<h2>Tréninky</h2><p>Klepnutím vyber nebo odeber libovolný počet cviků. Výběr změníš dalším klepnutím na obrázek. Váhu přizpůsob technice a únavě. Datum výkonu můžeš upravit při zápisu.</p>':''}
  ${dates.map(dayCard).join('')}
  ${any?'<button class="full primary" onclick="confirmWeek()">Potvrdit týden do Zápisu</button>':''}`;
 }
@@ -1686,13 +1756,14 @@ function axisChart({title,unit,points,position=chartDay,label=stamp,bounds,bars=
  return `<figure class="chart"><figcaption>${title} (${unit})</figcaption><svg viewBox="0 0 360 154" role="img" aria-label="${esc(title+': '+summary)}">${grid}${ticks}${path}${marks}</svg><small>${summary}</small></figure>`;
 }
 function machineChart(m){
- const metric=m.muscleGroup==='kardio'?'minutes':m.muscleGroup==='protažení'?'seconds':'max';
+ if(ownWeight(m))return axisChart({title:'Opakování za den',unit:'opak.',points:chartPoints(m.history.map(h=>({...h,repetitions:rounds(h).reduce((a,x)=>a+x.reps,0)})),date=>date,'repetitions')});
+ const metric=hold(m)?'seconds':m.muscleGroup==='kardio'?'minutes':m.muscleGroup==='protažení'?'seconds':'max';
  return axisChart({title:metric==='max'?'Nejvyšší váha za den':'Celková doba za den',unit:metric==='max'?'kg':metric==='minutes'?'min':'s',points:chartPoints(m.history,date=>date,metric)});
 }
 function progressChart(logs,metric='volume',start='',n=0){
  const [title,unit]={
   volume:['Denní objem','kg'],pr:['Nejvyšší váha za den','kg'],
-  minutes:['Kardio za den','min'],seconds:['Protažení za den','s']
+  minutes:['Kardio za den','min'],seconds:['Protažení za den','s'],coreSeconds:['Výdrže core za den','s']
  }[metric];
  const values=new Map();
  for(const h of logs){
@@ -1726,7 +1797,8 @@ function progressChart(logs,metric='volume',start='',n=0){
  <details><summary>${n?'Po dnech':'Po dnech se zápisem'} · ${unit}</summary><div style="max-height:210px;overflow:auto">${dates.map((d,i)=>'<small>'+label(i)+'</small>').reverse().join('')}</div></details></div>`;
 }
 function charts(logs,start,n){
- return ['volume','minutes','seconds'].filter(k=>k==='volume'||logs.some(h=>h[k])).map(k=>progressChart(logs,k,start,n)).join('');
+ logs=logs.map(h=>h.group==='core'&&h.seconds?{...h,coreSeconds:h.seconds,seconds:0}:h);
+ return ['volume','minutes','seconds','coreSeconds'].filter(k=>k==='volume'||logs.some(h=>h[k])).map(k=>progressChart(logs,k,start,n)).join('');
 }
 function updateClock(){
  $('#today').textContent=new Date().toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
@@ -1740,6 +1812,7 @@ function report(logs,start,end,prior,n){
  <div class="trend">${comparison(a.volume,b.volume)}</div>
  <p>Předchozích ${n} dní · ${stamp(prior)} – ${stamp(plus(start,-1))}<br>${fmt(b.volume)} kg · tréninků ${sessions(previous)}</p>`;
  const lines=db.machines.map((m,i)=>{
+  if(ownWeight(m)||hold(m))return '';
   const x=stats(current.filter(h=>h.i===i)),y=stats(previous.filter(h=>h.i===i));
   if(!x.count&&!y.count)return '';
   const trend=!x.count?'Bez zápisu':!y.count?'Nový zápis':x.volume>y.volume?'Zlepšil':x.volume<y.volume?'Zhoršil':'Stejné';
@@ -1757,7 +1830,7 @@ function machineList(){
  <p>PR je nejvyšší zapsaná váha. Průměr počítám z jednotlivých sérií.</p>
  ${db.machines.map((m,i)=>`<article class="card"><div class="row">${thumb(m)}<div class="grow"><small>${cap(m.muscleGroup)}</small><h3>${esc(m.name)}</h3>${badge(m)}</div>
  <button class="round" onclick="edit(${i})" aria-label="Upravit stroj">${icon(5)}</button></div>
- ${metrics(m)}<details><summary>Progres a podrobnosti</summary>${machineChart(m)}${timed(m.muscleGroup)?'':progressChart(m.history)}${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
+ ${metrics(m)}<details><summary>Progres a podrobnosti</summary>${machineChart(m)}${timed(m.muscleGroup)||hold(m)||ownWeight(m)?'':progressChart(m.history)}${stars(m.comfortRating)}${info(m)}${m.notes?`<p class="note">${esc(m.notes)}</p>`:''}</details>
  <button class="full" onclick="record(${i})">＋ Zapsat výkon</button></article>`).join('')||'<p>Přidej první stroj z katalogu nebo potvrď trénink v Plánovači.</p>'}`;
 }
 function dataPage(){
@@ -1773,7 +1846,7 @@ function dataPage(){
  view.insertAdjacentHTML('beforeend',`
  <section class="card next"><div class="tag">Celkem zvednuto</div><h2>${fmt(a.volume)} kg</h2>
  <div class="grid stats"><div><strong>${sessions(logs)}</strong><small>Tréninky</small></div><div><strong>${db.machines.length}</strong><small>Stroje</small></div><div><strong>${a.count}</strong><small>Série</small></div></div>
- <small>Kardio · ${fmt(logs.reduce((s,h)=>s+(h.minutes||0),0))} min &nbsp; Protažení · ${fmt(logs.reduce((s,h)=>s+(h.seconds||0),0))} s</small></section>
+ <small>Kardio · ${fmt(logs.reduce((s,h)=>s+(h.minutes||0),0))} min &nbsp; Protažení · ${fmt(logs.filter(h=>h.group==='protažení').reduce((s,h)=>s+(h.seconds||0),0))} s · Výdrže core · ${fmt(logs.filter(h=>h.group==='core').reduce((s,h)=>s+(h.seconds||0),0))} s</small></section>
  <p>Jeden den s výkonem se počítá jako jeden trénink. Objem je součet kg × opakování.</p>
 
   <section class="card">${axisChart({title:'Objem za měsíc',unit:'kg',points:chartPoints(logs,date=>date.slice(0,7),'volume'),position:chartMonth,label:chartMonthLabel,bars:true})}</section>
